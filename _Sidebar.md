@@ -14,4 +14,3 @@
 
 
 ﹊﹊﹊﹊﹊﹊﹊﹊﹊﹊  
-**This wiki is created by [[amWiki](https://amwiki.org)]**
