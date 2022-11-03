@@ -1,10 +1,11 @@
-# amWikiè½»æ–‡åº“
+
+# amWikiÇáÎÄ¿â
 
 <br>
 
-![æ¬¢è¿ä½¿ç”¨amWikiï¼](/bangiao/bangiao/wiki/images/amWiki-logo.png "æ¬¢è¿ä½¿ç”¨amWikiï¼")  
+![»¶Ó­Ê¹ÓÃamWiki£¡](/bangiao/bangiao/wiki/images/amWiki-logo.png "»¶Ó­Ê¹ÓÃamWiki£¡")  
 
-### æ¬¢è¿ä½¿ç”¨ amWiki è½»æ–‡åº“!
-â€”â€” **amWiki è‡´åŠ›äºè®©å¤§å®¶å¯ä»¥æ›´ç®€å•ã€æ›´ä¾¿æ·çš„å»ºè®¾ä¸ªäººå’Œå›¢é˜Ÿæ–‡åº“ï¼**  
+### »¶Ó­Ê¹ÓÃ amWiki ÇáÎÄ¿â!
+¡ª¡ª **amWiki ÖÂÁ¦ÓÚÈÃ´ó¼Ò¿ÉÒÔ¸ü¼òµ¥¡¢¸ü±ã½İµÄ½¨Éè¸öÈËºÍÍÅ¶ÓÎÄ¿â£¡**  
 
-[ [amWiki å®˜ç½‘æ–‡æ¡£ä¸­å¿ƒ](https://amwiki.org/doc/) ]
+[ [amWiki ¹ÙÍøÎÄµµÖĞĞÄ](https://amwiki.org/doc/) ]
