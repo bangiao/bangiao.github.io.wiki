@@ -268,3 +268,9 @@ public class MyAuthenticationSuccessHandler implements AuthenticationSuccessHand
 }
 ```
 
+
+
+这样做了之后, 首页打不开
+
+
+
