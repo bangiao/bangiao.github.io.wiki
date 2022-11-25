@@ -1,5 +1,5 @@
 ---
-title: "014SpringCloud系列——SpringSecurity学习(七)"
+title: "15SpringSecurity-架构图"
 date: 2022-11-21 09:50:50
 categories: "springcloud"
 tags: 
@@ -9,8 +9,6 @@ tags:
     - 角色
     - 源码分析
     - 过滤器
-    - JPA
-    - mybatis
     - 图片验证码
     - 多数据源
 theme: nico

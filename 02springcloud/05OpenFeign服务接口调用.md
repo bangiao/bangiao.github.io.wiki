@@ -1,5 +1,5 @@
 ---
-title: "005SpringCloud系列——OpenFeign服务接口调用（四）"
+title: "05OpenFeign服务接口调用"
 date: 2022-11-07 01:44:50
 categories: "springcloud"
 tags: 

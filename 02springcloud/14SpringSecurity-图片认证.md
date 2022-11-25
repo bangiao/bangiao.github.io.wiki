@@ -1,5 +1,5 @@
 ---
-title: "014SpringCloud系列——SpringSecurity学习(七)"
+title: "14SpringSecurity-图片认证"
 date: 2022-11-20 09:50:50
 categories: "springcloud"
 tags: 

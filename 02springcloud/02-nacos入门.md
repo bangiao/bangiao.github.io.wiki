@@ -1,5 +1,5 @@
 ---
-title: "002SpringCloud系列——nacos入门（二）"
+title: "02-nacos入门"
 date: 2022-11-07 01:44:47
 categories: "springcloud"
 tags: 

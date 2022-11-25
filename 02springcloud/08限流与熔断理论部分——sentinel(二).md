@@ -1,5 +1,5 @@
 ---
-title: "008限流与熔断理论部分（五）——sentinel(二)"
+title: "08限流与熔断理论部分——sentinel(二)"
 date: 2022-11-07 01:44:53
 categories: "springcloud"
 tags: 

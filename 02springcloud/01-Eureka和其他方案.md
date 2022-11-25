@@ -1,5 +1,5 @@
 ---
-title: "001SpringCloud系列——Eureka和其他方案（一）"
+title: "01Eureka和其他方案"
 date: 2022-11-07 01:44:46
 categories: "springcloud"
 tags: 

@@ -1,5 +1,5 @@
 ---
-title: "010SpringCloud系列——SpringCloud Gateway 网关（六）"
+title: "10SpringCloud Gateway 网关"
 date: 2022-11-07 01:44:55
 categories: "springcloud"
 tags: 

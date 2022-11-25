@@ -1,3 +1,19 @@
+---
+title: "16SpringSecurity-JSON格式登录"
+date: 2022-11-25 15:50:50
+categories: "springcloud"
+tags: 
+    - SpringSecurity
+    - 认证
+    - 登录
+    - 源码分析
+    - 过滤器
+    - mybatis
+    - 图片验证码
+    - JSON
+theme: nico
+---
+
 # `SpringSecurity`系列
 
 ## 使用`JSON`格式登录
@@ -270,7 +286,39 @@ public class MyAuthenticationSuccessHandler implements AuthenticationSuccessHand
 
 
 
-这样做了之后, 首页打不开
+这样做了之后, 首页打不开, 原因在这里
 
+```java
+return httpSecurity
+            .addFilterAt(loginFilter(), UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests()
+```
 
+`addFilterAt`函数不能放置在前面, 在认证请求后才有登录功能, 代码改下
+
+```java
+@Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+   return httpSecurity
+         .authorizeHttpRequests()
+         .antMatchers("/verify-code").permitAll()
+         .anyRequest()
+         .authenticated()
+         .and()
+         .formLogin()
+         .defaultSuccessUrl("/hello", true)
+         .permitAll()
+         .and()
+         .logout()
+         .logoutUrl("/logout")
+         .logoutSuccessUrl("/login")
+         .clearAuthentication(true)
+         .invalidateHttpSession(true)
+         .and()
+         .csrf()
+         .disable()
+         .addFilterAt(loginFilter(), UsernamePasswordAuthenticationFilter.class) // 这个必须在后面, 不能放在前面, 否则会出错
+         .build();
+}
+```
 
