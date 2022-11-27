@@ -843,3 +843,56 @@ public class SecurityConfig {
 
 
 至此认证流程的分析和相关功能基本完成
+
+
+
+## 基于认证器和`WebAuthenticationDetails`
+
+
+
+在认证器思路中, 我们发现这样一段代码很是突兀
+
+![image-20221127171537751](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271715934.png)
+
+跟中途插入似的
+
+
+
+### 主要思路
+
+
+
+在基于认证器的基础上, 我们将操控的元素修改下.
+
+
+
+`WebAuthenticationDetails`表示额外的用户信息.
+
+
+
+请求用户的`remoteAddress`和`sessionId`等信息，这两个信息都是在另一个`WebAuthenticationDetails`类中定义的，所以我们可以利用`WebAuthenticationDetails`来封装用户的额外信息。
+
+
+
+![image-20221127155544274](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271555483.png)
+
+
+
+我们现在的主体思路继承上面的那个类, 添加我们图片的认证码
+
+
+
+### 步骤
+
+
+
+1. 我们需要controller用于获取图片
+
+
+
+
+
+
+
+
+

@@ -372,11 +372,21 @@ RememberMeAuthenticationFilter rememberMeFilter = new RememberMeAuthenticationFi
 
 
 
+**`series`仅在用户使用密码重新登录时更新，而 `token` 会在每一个新的`session`会话中都重新生成**
 
 
-`series`的作用有点像乐观锁的 `version`, 每次在用户使用密码登录时更新一个新的值
 
-`token`的作用在每次更新`session`会话时重新发布一个新的值
+持久化令牌方案 **避免了散列加密方案中，一个令牌可以同时在多端登录的问题**，这是因为**每个`session`会话都会引发`token`的更新，即每个`token`仅支持单实例登录。**
+
+
+
+**自动登录不会导致`series`变更，但每次自动登录都需要同时验证 `series`和 `token`两个值，所以这样的设计会更安全**
+
+
+
+> 因为当该令牌还未使用过自动登录就被盗取时，系统会在非法用户验证通过后刷新 `token` 值，此时在合法用户的浏览器中，该`token`值已经失效。当合法用户使用自动登录时，由于该`series`对应的 `token` 不同，系统可以推断该令牌可能已被盗用，从而做一些处理。例如，清理该用户的所有自动登录令牌，并通知该用户可能已被盗号等。
+
+
 
 下图是这两个值的由来:
 
@@ -386,20 +396,11 @@ RememberMeAuthenticationFilter rememberMeFilter = new RememberMeAuthenticationFi
 
 
 
-> 说白了, 一个在使用密码登录时, 一个在会话`session`更新时
-
-
-
-#### 优点
-
-
-
-1. 持久化令牌方案 避免了散列加密方案中，一个令牌可以同时在多端登录的问题，这是因为每个`session`会话都会引发`token`的更新，即每个`token`仅支持单实例登录
-2. 服务可以更容易发现用户账号被盗. `series`和`token`在每次自动登录时都需要验证, 现在假设甲的`series = 1, token = 1`, 乙拿走了甲的这两个参数, 登录之后 `token` 将会被改变, 因为会话不同了, 此时甲再拿着 `token = 1` 去访问时, 服务器就会发现, 甲的 `token`不对, 直接提醒甲账号在别处登录
-
-
-
 #### 怎么做?
+
+
+
+创建表结构`create table persistent_logins (username varchar(64) not null, series varchar(64) primary key, token varchar(64) not null, last_used timestamp not null)`
 
 
 
@@ -415,10 +416,6 @@ public JdbcTokenRepositoryImpl tokenRepository() {
     return tokenRepository;
 }
 ```
-
-
-
-
 
 
 
@@ -475,6 +472,178 @@ public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws
 
 
 ![image-20221126160652681](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261606812.png)
+
+
+
+## 二次校验功能的实现
+
+
+
+先给出规则:
+
+- `authenticated`方法: 不论是账号密码方式登录还是`rememberMe`方式登录都可以访问url
+- `.antMatchers("remember").rememberMe()`方法: 只有`rememberMe`方式认证完毕后才能访问`url`, 其他方式都不可以
+- `.antMatchers("again").fullyAuthenticated()`方法: 只能使用账户密码方式登录才能访问`url`, `rememberMe`方式访问不行
+
+
+
+> 只要记住:
+>
+> **通用**
+>
+> **只能rememberMe**
+>
+> **只能账户密码**
+
+
+
+现在我们以密码登录和记住我登录两种方式登录我们的网页
+
+
+
+密码登录比记住我登录安全, 所以我们的 url 也分为两种类型, 敏感型和非敏感型
+
+
+
+敏感型需要输入密码登录, 非敏感型 两种方式都能够登录
+
+
+
+现在就能够有这种情况, 我们配置一个只能够通过`rememberMe`访问的`url`: `/remember`
+
+另外再配置一个只能够使用账号密码方式访问的`url`: `/auth`
+
+还有一个两种方式都能访问的`url`: `/both`
+
+
+
+> 这里注意, 登录页面输入账号密码登录就是`fullyAuthenticated`模式登录, 即便你选择了`rememberMe`按钮记住我登录也算`fullyAuthenticated`方式登录
+
+### 实战
+
+
+
+```java
+@RestController
+@Slf4j
+public class IndexController {
+	
+	@GetMapping("remember")
+	public String remember() {
+		return "remember";
+	}
+	
+	@GetMapping("auth")
+	public String auth() {
+		return "auth";
+	}
+	
+	@GetMapping("both")
+	public String both() {
+		return "both";
+	}
+	
+}
+```
+
+
+
+```java
+@Configuration
+public class SecurityConfig {
+	
+	@Resource
+	private DataSource dataSource;
+	
+	@Bean
+	public JdbcTokenRepositoryImpl tokenRepository() {
+		JdbcTokenRepositoryImpl tokenRepository = new JdbcTokenRepositoryImpl();
+		// 是否让 JdbcTokenRepositoryImpl 类创建表结构
+		tokenRepository.setCreateTableOnStartup(false);
+		// 设置数据源
+		tokenRepository.setDataSource(dataSource);
+		return tokenRepository;
+	}
+	
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+	}
+	
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+		return httpSecurity
+				.authorizeRequests()
+				.antMatchers("/remember").rememberMe() // 通过remember方式才能访问
+				.antMatchers("/auth").fullyAuthenticated() // 账户密码方式认证但没有rememberme方式的用户, 则可以访问
+				.anyRequest().authenticated() // 任何账户密码认证的用户都可以访问
+				.and()
+				.formLogin()
+				.and()
+				.rememberMe() // // 启动rememberMe功能
+//				.key("zhazha")
+				.tokenRepository(tokenRepository()) // 添加到 rememberMe 中
+				.and().csrf().disable()
+				.build();
+	}
+	
+}
+```
+
+
+
+![image-20221128065932231](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211280659395.png)
+
+
+
+![image-20221128070020497](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211280700588.png)
+
+
+
+> 配置完成之后, 你会发现不管你在登录的时候是否点击了 `rememberMe` 按钮, `/remember` url 都无法访问, 都是没有权限, 因为他们都是账号密码方式登录, 而非`rememberMe` 方式登录, **直到你关闭浏览器, 再打开浏览器, 此时访问我们的`remember` url你会发现它可以直接登录, 而`auth` url 不能访问了**, 大意是**关闭浏览器再打开就创建了一个新的会话, 此时就会执行一次自动登录, 也就是`rememberMe`方式登录, 此时被配置为`fullyAuthenticated`的`/auth`就无法访问了**
+
+
+
+根据上面的提示, 我们在**实战中应该保护的是`/auth` url, 所以`/remember` url 就不要配置 `rememberMe`了**, 直接删除掉
+
+```java
+    @Bean
+   public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+      return httpSecurity
+            .authorizeRequests()
+//          .antMatchers("/remember").rememberMe() // 通过remember方式才能访问
+            .antMatchers("/auth").fullyAuthenticated() // 账户密码方式认证但没有rememberme方式的用户, 则可以访问
+            .anyRequest().authenticated() // 任何账户密码认证的用户都可以访问
+            .and()
+            .formLogin()
+            .and()
+            .rememberMe() // // 启动rememberMe功能
+//          .key("zhazha")
+            .tokenRepository(tokenRepository()) // 添加到 rememberMe 中
+            .and().csrf().disable()
+            .build();
+   }
+```
+
+
+
+意思是说, 只要是需要保护的 `url` 全部挂上`fullyAuthenticated`, 只有使用密码登录才能访问
+
+
+
+现在三个 url 都可以访问
+
+
+
+![image-20221128070236558](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211280702636.png)
+
+![image-20221128070257678](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211280702781.png)
+
+
+
+**此时关闭浏览器, 再打开浏览器, 此时再访问`/auth` 将自动跳转到 登录页面**
+
+![动画](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211280707201.gif)
 
 
 
