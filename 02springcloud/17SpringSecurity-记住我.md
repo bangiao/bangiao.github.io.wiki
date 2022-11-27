@@ -185,6 +185,14 @@ public class SecurityConfig {
 
 
 
+- 流程
+
+
+
+![记住我在自动登录时的源码分析](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271130581.png)
+
+
+
 仔细分析过程, 可以发现, `rememberme` 的属性应该会在`SpringSecurity`的登录的账户和密码验证通过之后才会配置的功能
 
 ![image-20221126171218557](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261712755.png)
