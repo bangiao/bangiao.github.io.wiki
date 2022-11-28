@@ -591,7 +591,48 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 
 
 
+## 其他解决方案
+
+### 使用`Token`代替`Session`
 
 
 
+**`Token`是指访问资源的令牌凭据，用于检验请求的合法性，适用于前后端分离的项目。常用的`Token`是`JSON Web Token(JWT)`认证授权机制，这是目前最流行的跨域认证解决方案。**
 
+
+
+![img](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211281002015.png)
+
+**该方案的优点如下:**
+
+> - 可以用数据库存储`token`，也可以选择放在内存当中，比如 `redis` 很适合对 `token` 查询的需求。
+> - `token` 可以避免 `CSRF` 攻击(因为不需要 `cookie` 了)。
+> - 完美契合移动端的需求。
+
+
+
+### `Session`持久化到数据库
+
+
+
+该方案就是需要设计一个数据库表，专门用来存储`Session`信息，保证`Session`的持久化。
+
+**优点:** 服务器出现问题时，`Session`不会丢失。
+
+**缺点:** 如果网站的访问量很大，把所有的`Session`存储到数据库中，会对数据库造成很大压力，还需要增加额外的开销维护数据库。
+
+
+
+### `Terracotta`实现`Session`复制
+
+
+
+`Terracotta`的基本原理是，对于集群间共享的数据，当在一个节点发生变化的时候，`Terracotta`只把变化的部分发送给`Terracotta`服务器，然后由服务器把它转发给真正需要这个数据的节点，这可以看成是对第二种方案的优化。
+
+
+
+![img](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211281005909.png)
+
+
+
+**优点**: 对网络的压力就非常小，各个节点也不必浪费`CPU`时间和内存进行大量的序列化操作。把这种集群间数据共享的机制应用在`Session`同步上，既避免了对数据库的依赖，又能达到负载均衡和灾难恢复的效果。
