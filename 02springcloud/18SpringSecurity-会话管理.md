@@ -589,6 +589,22 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 
 
 
+![image-20221128153621520](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211281536595.png)
+
+key:
+
+```sh
+spring:session:index:org.springframework.session.FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME:zhazha
+```
+
+
+
+value: 
+
+```sh
+\xac\xed\x00\x05t\x00$e354335b-48a3-4e51-91d7-d814ac996913
+```
+
 
 
 ## 其他解决方案
