@@ -12,7 +12,7 @@ tags:
     - cors
     - 跨域
     - jsonp
-    - @CrossOrigin
+    - CrossOrigin
     - CorsFilter
 ---
 
