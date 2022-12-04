@@ -10,6 +10,10 @@ tags:
     - 权限管理
     - 授权
     - 鉴权
+    - 基于函数
+    - 注解
+    - 基于注解
+    - 源码分析
 ---
 
 
@@ -1028,5 +1032,672 @@ void getUserById() {
 
 
 
+```java
+@PostFilter(value = "filterObject.id % 2 == 0")
+public List<User> getAll() {
+   ArrayList<User> users = new ArrayList<>();
+   for (long i = 0; i < 10; i++) {
+      users.add(new User(i, "zhazha" + i, "123456"));
+   }
+   return users;
+}
+```
 
 
+
+```java
+@Test
+@WithMockUser(roles = "ADMIN")
+void getAll() {
+   List<User> all = helloService.getAll();
+   Assert.notNull(all);
+   Assert.equals(5, all.size());
+   Assert.equals(2L, all.get(1).getId());
+}
+```
+
+
+
+> 注意, 很多时候, 我们使用角色, 不需要添加 `ROLE_` 前缀, `springsecurity`会指定添加的
+
+
+
+后面的几个注解可以不学
+
+
+
+## `@Secured`
+
+
+
+```java
+// 允许两个角色访问
+// 该注解不支持表达式, 很少使用, 可以不学
+// 需要 securedEnabled = true 才能启动
+@Secured(value = "ROLE_ADMIN ROLE_USER")
+public User getUserByUsername(String username) {
+   return new User(99L,username,"123456");
+}
+```
+
+
+
+```java
+// 注意这里不需要添加 ROLE_ 前缀, @Secured 注解需要
+@WithMockUser(roles = "ADMIN")
+@Test
+void getUserByUsername() {
+   User user = helloService.getUserByUsername("zhazha");
+   Assert.equals(99L, user.getId());
+}
+```
+
+
+
+不推荐使用这种方式, 不支持表达式, 不好用
+
+
+
+> 接下来是 `JSR-250`  添加的几个注解
+
+## 注解: 拒绝所有人访问
+
+
+
+```java
+@DenyAll
+public String denyAll() {
+   return "DenyAll";
+}
+```
+
+
+
+## 注解: 允许所有人访问
+
+
+
+```java
+@PermitAll
+public String permitAll() {
+   return "PermitAll";
+}
+```
+
+
+
+
+
+## 注解: 固定角色允许访问
+
+
+
+在方法和类上添加该注解, 表示固定角色才能访问
+
+
+
+如果方法和类上都添加了该注解, 那么方法优先
+
+
+
+```java
+// 符合的角色允许访问
+@RolesAllowed({"ADMIN", "USER"})
+public String roleAllowed() {
+   return "roleAllowed";
+}
+```
+
+
+
+> 不需要添加 `ROLE_` 前缀
+
+
+
+> 这个注解比较常用, 直接往类上一添加, 全部方法就都配置了
+
+
+
+## 源码解析
+
+
+
+### 配置的过程
+
+
+
+```java
+@Import({ GlobalMethodSecuritySelector.class })
+@EnableGlobalAuthentication
+@Configuration
+public @interface EnableGlobalMethodSecurity {
+```
+
+
+
+进入`GlobalMethodSecuritySelector`
+
+
+
+```java
+@Override
+public String[] selectImports(AnnotationMetadata importingClassMetadata) {
+   // 获得注解的属性
+   Class<EnableGlobalMethodSecurity> annoType = EnableGlobalMethodSecurity.class;
+   Map<String, Object> annotationAttributes = importingClassMetadata.getAnnotationAttributes(annoType.getName(),
+         false);
+   AnnotationAttributes attributes = AnnotationAttributes.fromMap(annotationAttributes);
+   Assert.notNull(attributes, () -> String.format("@%s is not present on importing class '%s' as expected",
+         annoType.getSimpleName(), importingClassMetadata.getClassName()));
+   // 获得配置类的 Class
+   Class<?> importingClass = ClassUtils.resolveClassName(importingClassMetadata.getClassName(),
+         ClassUtils.getDefaultClassLoader());
+   boolean skipMethodSecurityConfiguration = GlobalMethodSecurityConfiguration.class
+         .isAssignableFrom(importingClass);
+   AdviceMode mode = attributes.getEnum("mode");
+   boolean isProxy = AdviceMode.PROXY == mode;
+   String autoProxyClassName = isProxy ? AutoProxyRegistrar.class.getName()
+         : GlobalMethodSecurityAspectJAutoProxyRegistrar.class.getName();
+   // 读取 jsr250 属性的值, 这里我们配置了 为 jsr250Enabled = true
+   boolean jsr250Enabled = attributes.getBoolean("jsr250Enabled");
+   List<String> classNames = new ArrayList<>(4);
+   if (isProxy) {
+      classNames.add(MethodSecurityMetadataSourceAdvisorRegistrar.class.getName());
+   }
+   classNames.add(autoProxyClassName);
+   if (!skipMethodSecurityConfiguration) {
+      classNames.add(GlobalMethodSecurityConfiguration.class.getName());
+   }
+   if (jsr250Enabled) {
+      classNames.add(Jsr250MetadataSourceConfiguration.class.getName());
+   }
+   return classNames.toArray(new String[0]);
+}
+```
+
+
+
+这段代码导入了四个类:
+
+```java
+MethodSecurityMetadataSourceAdvisorRegistrar
+org.springframework.context.annotation.AutoProxyRegistrar
+GlobalMethodSecurityConfiguration
+Jsr250MetadataSourceConfiguration
+```
+
+
+
+这四个中, 后面两个是配置类, 第一个是整理后面两个配置类中 Bean 的类
+
+现在我们看配置类
+
+这个类算是核心配置类吧
+
+
+
+`GlobalMethodSecurityConfiguration`
+
+
+
+首先我们分析
+
+
+
+```java
+@Bean
+@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+public MethodSecurityMetadataSource methodSecurityMetadataSource() {
+   List<MethodSecurityMetadataSource> sources = new ArrayList<>();
+   ExpressionBasedAnnotationAttributeFactory attributeFactory = new ExpressionBasedAnnotationAttributeFactory(
+         getExpressionHandler());
+   // 拿到我们自定义的MethodSecurityMetadataSource接口, 这个接口返回 Collection<ConfigAttribute> 属性, 也即是我们的权限, 但是这里我们没有自定义
+   MethodSecurityMetadataSource customMethodSecurityMetadataSource = customMethodSecurityMetadataSource();
+   if (customMethodSecurityMetadataSource != null) {
+      sources.add(customMethodSecurityMetadataSource);
+   }
+   // 获取我们注解的配置, 这里获得的三个配置 true
+   boolean isPrePostEnabled = prePostEnabled();
+   boolean isSecuredEnabled = securedEnabled();
+   boolean isJsr250Enabled = jsr250Enabled();
+   if (isPrePostEnabled) {
+      // 配置前后置注解功能
+      // 读取注解内的表达式
+      // 这里读取的是这种PreFilter, PreAuthorize, PostFilter和PostAuthorize注解的内容
+      sources.add(new PrePostAnnotationSecurityMetadataSource(attributeFactory));
+   }
+   if (isSecuredEnabled) {
+      // Secured 注解
+      sources.add(new SecuredAnnotationSecurityMetadataSource());
+   }
+   if (isJsr250Enabled) {
+      GrantedAuthorityDefaults grantedAuthorityDefaults = getSingleBeanOrNull(GrantedAuthorityDefaults.class);
+      // Jsr250MethodSecurityMetadataSource注解内容读取
+      // Jsr250MetadataSourceConfiguration 这个配置类的Bean 在这里被读取了
+      Jsr250MethodSecurityMetadataSource jsr250MethodSecurityMetadataSource = this.context
+            .getBean(Jsr250MethodSecurityMetadataSource.class);
+      if (grantedAuthorityDefaults != null) {
+         jsr250MethodSecurityMetadataSource.setDefaultRolePrefix(grantedAuthorityDefaults.getRolePrefix());
+      }
+      sources.add(jsr250MethodSecurityMetadataSource);
+   }
+   // 把上面存储的几个注解内容读取器保存到委托读取器中, 里面存储了三个读取器了
+   return new DelegatingMethodSecurityMetadataSource(sources);
+}
+```
+
+
+
+> 从下图可以看的出来, 为什么`jsr-250`的注解不需要添加 `ROLE_` 前缀了
+>
+> ![image-20221204220855507](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042208639.png)
+>
+> ![image-20221204221022167](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042210282.png)
+>
+> 
+
+
+
+`PrePostAnnotationSecurityMetadataSource`
+
+
+
+```java
+@Override
+public Collection<ConfigAttribute> getAttributes(Method method, Class<?> targetClass) {
+   if (method.getDeclaringClass() == Object.class) {
+      return Collections.emptyList();
+   }
+   PreFilter preFilter = findAnnotation(method, targetClass, PreFilter.class);
+   PreAuthorize preAuthorize = findAnnotation(method, targetClass, PreAuthorize.class);
+   PostFilter postFilter = findAnnotation(method, targetClass, PostFilter.class);
+   // TODO: Can we check for void methods and throw an exception here?
+   PostAuthorize postAuthorize = findAnnotation(method, targetClass, PostAuthorize.class);
+   if (preFilter == null && preAuthorize == null && postFilter == null && postAuthorize == null) {
+      // There is no meta-data so return
+      return Collections.emptyList();
+   }
+   String preFilterAttribute = (preFilter != null) ? preFilter.value() : null;
+   String filterObject = (preFilter != null) ? preFilter.filterTarget() : null;
+   String preAuthorizeAttribute = (preAuthorize != null) ? preAuthorize.value() : null;
+   String postFilterAttribute = (postFilter != null) ? postFilter.value() : null;
+   String postAuthorizeAttribute = (postAuthorize != null) ? postAuthorize.value() : null;
+   ArrayList<ConfigAttribute> attrs = new ArrayList<>(2);
+   PreInvocationAttribute pre = this.attributeFactory.createPreInvocationAttribute(preFilterAttribute,
+         filterObject, preAuthorizeAttribute);
+   if (pre != null) {
+      attrs.add(pre);
+   }
+   PostInvocationAttribute post = this.attributeFactory.createPostInvocationAttribute(postFilterAttribute,
+         postAuthorizeAttribute);
+   if (post != null) {
+      attrs.add(post);
+   }
+   attrs.trimToSize();
+   return attrs;
+}
+```
+
+
+
+## 识别注解过程
+
+
+
+核心类是: `MethodSecurityInterceptor`
+
+
+
+![image-20221204162455597](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212041625598.png)
+
+
+
+核心代码是这段:
+
+```java
+@Override
+public Object invoke(MethodInvocation mi) throws Throwable {
+   InterceptorStatusToken token = super.beforeInvocation(mi);
+   Object result;
+   try {
+      result = mi.proceed();
+   }
+   finally {
+      super.finallyInvocation(token);
+   }
+   return super.afterInvocation(token, result);
+}
+```
+
+
+
+一个存储数据的对象`InterceptorStatusToken`, 很熟悉, 在前面分析 URL 为颗粒 方式中也是使用的这个对象, 存储了好几个数据
+
+> 可以回到上面找下 流程图 , 里面有介绍
+
+
+
+调用前, 调用后, 清除 三个步骤
+
+
+
+![image-20221204171215462](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212041712589.png)
+
+
+
+所以对这个函数下条件断点: `method.getName().equals("hello")`
+
+![image-20221204223358962](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042233145.png)
+
+
+
+三种类型的注解处理类:
+
+![image-20221204223446610](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042234733.png)
+
+
+
+进而分析上面三个方法的功能:
+
+
+
+![image-20221204223704129](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042237283.png)
+
+
+
+![image-20221204224451148](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042244282.png)
+
+
+
+我们只添加了两个注解:
+
+![image-20221204224539224](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042245441.png)
+
+在方法上我们也只添加了一个注解
+
+
+
+返回回到上级函数`PrePostAnnotationSecurityMetadataSource#getAttributes`
+
+
+
+![image-20221204224645243](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042246353.png)
+
+
+
+明显这里我们能够拿到对应的注解
+
+
+
+![image-20221204224758103](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042247262.png)
+
+而且是个代理对象
+
+
+
+![image-20221204224851642](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042248747.png)
+
+
+
+> 除了`PreAuthorize`能够拿到注解外, 其他注解都能不到 等于 `null`
+
+
+
+紧接着就是拿到注解的属性了
+
+
+
+```java
+String preFilterAttribute = (preFilter != null) ? preFilter.value() : null;
+String filterObject = (preFilter != null) ? preFilter.filterTarget() : null;
+```
+
+
+
+```java
+@Target({ ElementType.METHOD, ElementType.TYPE })
+@Retention(RetentionPolicy.RUNTIME)
+@Inherited
+@Documented
+public @interface PreFilter {
+   // 这是定位后对参数的PreFilter功能
+   String value();
+   // 这是定位参数
+   String filterTarget() default "";
+
+}
+```
+
+
+
+这里拿到了表达式
+
+![image-20221204225259797](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042252909.png)
+
+
+
+![image-20221204225552611](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042255773.png)
+
+
+
+上面这两个方法的内容在这里
+
+```java
+@Override
+public PreInvocationAttribute createPreInvocationAttribute(String preFilterAttribute, String filterObject,
+      String preAuthorizeAttribute) {
+   try {
+      // TODO: Optimization of permitAll
+      ExpressionParser parser = getParser();
+      Expression preAuthorizeExpression = (preAuthorizeAttribute != null)
+            ? parser.parseExpression(preAuthorizeAttribute) : parser.parseExpression("permitAll");
+      Expression preFilterExpression = (preFilterAttribute != null) ? parser.parseExpression(preFilterAttribute)
+            : null;
+      return new PreInvocationExpressionAttribute(preFilterExpression, filterObject, preAuthorizeExpression);
+   }
+   catch (ParseException ex) {
+      throw new IllegalArgumentException("Failed to parse expression '" + ex.getExpressionString() + "'", ex);
+   }
+}
+
+@Override
+public PostInvocationAttribute createPostInvocationAttribute(String postFilterAttribute,
+      String postAuthorizeAttribute) {
+   try {
+      ExpressionParser parser = getParser();
+      Expression postAuthorizeExpression = (postAuthorizeAttribute != null)
+            ? parser.parseExpression(postAuthorizeAttribute) : null;
+      Expression postFilterExpression = (postFilterAttribute != null)
+            ? parser.parseExpression(postFilterAttribute) : null;
+      if (postFilterExpression != null || postAuthorizeExpression != null) {
+         return new PostInvocationExpressionAttribute(postFilterExpression, postAuthorizeExpression);
+      }
+   }
+   catch (ParseException ex) {
+      throw new IllegalArgumentException("Failed to parse expression '" + ex.getExpressionString() + "'", ex);
+   }
+
+   return null;
+}
+```
+
+
+
+
+
+```java
+Expression preAuthorizeExpression = (preAuthorizeAttribute != null)
+      ? parser.parseExpression(preAuthorizeAttribute) : parser.parseExpression("permitAll");
+```
+
+
+
+如果`preAuthorizeAttribute`*(也就是注解的内容)不为空, 则执行`parser.parseExpression(preAuthorizeAttribute)`, 否则执行`parser.parseExpression("permitAll")`(也就是允许所有人访问)
+
+
+
+![image-20221204232201637](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042322747.png)
+
+
+
+上面这个`attrs`的集合从 2 个变成 1 个
+
+因为只有一个有值, 另一个为 `null`
+
+
+
+至此这个方法`PrePostAnnotationSecurityMetadataSource#getAttributes` 基本分析完毕了
+
+
+
+现在分析这个段源码:
+
+`GlobalMethodSecurityConfiguration#methodSecurityInterceptor`
+
+
+
+```java
+@Bean
+public MethodInterceptor methodSecurityInterceptor(MethodSecurityMetadataSource methodSecurityMetadataSource) {
+   this.methodSecurityInterceptor = isAspectJ() ? new AspectJMethodSecurityInterceptor()
+         : new MethodSecurityInterceptor();
+   this.methodSecurityInterceptor.setAccessDecisionManager(accessDecisionManager());
+   this.methodSecurityInterceptor.setAfterInvocationManager(afterInvocationManager());
+   this.methodSecurityInterceptor.setSecurityMetadataSource(methodSecurityMetadataSource);
+   RunAsManager runAsManager = runAsManager();
+   if (runAsManager != null) {
+      this.methodSecurityInterceptor.setRunAsManager(runAsManager);
+   }
+   return this.methodSecurityInterceptor;
+}
+```
+
+
+
+这段源码算是比较核心的代码了, 学习完这段代码, 我们能够自定义Spring Security权限管理
+
+
+
+首先第一行就有个核心变量: 
+
+![image-20221204233110545](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212042331674.png)
+
+
+
+`MethodSecurityInterceptor`这个类可熟悉了
+
+
+
+接着是这段代码:
+
+```java
+this.methodSecurityInterceptor.setAccessDecisionManager(accessDecisionManager());
+```
+
+
+
+`accessDecisionManager`这个不就是决策器么?
+
+
+
+也就是这段代码最终会创建一个决策器并返回结果
+
+
+
+```java
+protected AccessDecisionManager accessDecisionManager() {
+   // 创建投票器集合
+   List<AccessDecisionVoter<?>> decisionVoters = new ArrayList<>();
+   // 获得@EnableGlobalMethodSecurity注解上的 prePostEnabled = true 属性的值
+   if (prePostEnabled()) {
+      // 这里相当于AOP 的前置调用配置
+      ExpressionBasedPreInvocationAdvice expressionAdvice = new ExpressionBasedPreInvocationAdvice();
+      // 这里set了一个MethodSecurityExpressionHandler接口的实现类, 该接口有两个函数
+      // filter: 只有表达式匹配函数后, 才会过滤目标集合或数据
+      // setReturnObject: 用于通知给定评估上下文的返回对象的表达式系统。仅适用于方法调用。
+      expressionAdvice.setExpressionHandler(getExpressionHandler());
+      // 创建一个投票器, 该投票器最终会根据传入的参数, 进行调用
+      decisionVoters.add(new PreInvocationAuthorizationAdviceVoter(expressionAdvice));
+   }
+   // 紧接着又添加了 jsr 注解的投票器
+   if (jsr250Enabled()) {
+      decisionVoters.add(new Jsr250Voter());
+   }
+   // 创建角色投票器, 主要还是针对 ROLE_ 开头
+   RoleVoter roleVoter = new RoleVoter();
+   GrantedAuthorityDefaults grantedAuthorityDefaults = getSingleBeanOrNull(GrantedAuthorityDefaults.class);
+   if (grantedAuthorityDefaults != null) {
+      roleVoter.setRolePrefix(grantedAuthorityDefaults.getRolePrefix());
+   }
+   decisionVoters.add(roleVoter);
+   // 最后再来个认证投票器
+   decisionVoters.add(new AuthenticatedVoter());
+   // 返回默认的决策器
+   return new AffirmativeBased(decisionVoters);
+}
+```
+
+
+
+一小段分析完毕
+
+
+
+> 大体上分析了, 剩下的懒得分析
+
+
+
+配置了这么多功能, 最终还是要走决策器 投票器 那个流程
+
+`MethodSecurityInterceptor#invoke`
+
+
+
+```java
+@Override
+public Object invoke(MethodInvocation mi) throws Throwable {
+   InterceptorStatusToken token = super.beforeInvocation(mi);
+   Object result;
+   try {
+      result = mi.proceed();
+   }
+   finally {
+      super.finallyInvocation(token);
+   }
+   return super.afterInvocation(token, result);
+}
+```
+
+
+只不过这里的投票器拿到的是
+
+![image-20221205001409075](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212050014214.png)
+
+
+
+最后在这里进行比较:
+
+```java
+public class ExpressionBasedPreInvocationAdvice implements PreInvocationAuthorizationAdvice {
+
+   private MethodSecurityExpressionHandler expressionHandler = new DefaultMethodSecurityExpressionHandler();
+
+   @Override
+   public boolean before(Authentication authentication, MethodInvocation mi, PreInvocationAttribute attr) {
+      PreInvocationExpressionAttribute preAttr = (PreInvocationExpressionAttribute) attr;
+      EvaluationContext ctx = this.expressionHandler.createEvaluationContext(authentication, mi);
+      Expression preFilter = preAttr.getFilterExpression();
+      Expression preAuthorize = preAttr.getAuthorizeExpression();
+      if (preFilter != null) {
+         Object filterTarget = findFilterTarget(preAttr.getFilterTarget(), ctx, mi);
+         this.expressionHandler.filter(filterTarget, preFilter, ctx);
+      }
+      // 返回 true 完事
+      return (preAuthorize != null) ? ExpressionUtils.evaluateAsBoolean(preAuthorize, ctx) : true;
+   }
+}
+```
+
+
+
+后面的代码就不再分析了, 腻了
