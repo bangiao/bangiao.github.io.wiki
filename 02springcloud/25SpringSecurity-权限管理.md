@@ -863,3 +863,170 @@ public class SecurityConfig {
 
 
 
+## 注解: 访问前判断权限
+
+
+
+在调用函数前, 判断当前登录的用户是否满足条件
+
+
+
+配置启动注解功能
+
+```java
+@Configuration
+@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true, jsr250Enabled = true)
+public class SecurityConfig {
+}
+```
+
+
+
+> `prePostEnabled = true`注解启动了下面三个注解
+>
+> ```sh
+> `@PostAuthorize`、`@PostFilter`、`@PreAuthorize` 以及`@PreFilter`
+> ```
+
+
+
+```java
+// 在访问前判断权限
+@PreAuthorize("hasRole('ADMIN') and authentication.name == 'zhazha'")
+public String hello() {
+   return "hello";
+}
+
+@PreAuthorize("authentication.name == #name")
+public String world(String name) {
+   return "hello: " + name;
+}
+```
+
+
+
+```java
+@Resource
+private HelloService helloService;
+
+@WithMockUser(roles = "ADMIN", username = "zhazha")
+@Test
+void hello() {
+   String s = helloService.hello();
+   Assert.notNull(s);
+   Assert.equals("hello", s);
+}
+
+@WithMockUser(username = "zhazha")
+@Test
+void world() {
+   String s = helloService.world("zhazha");
+   Assert.notNull(s);
+   Assert.equals("hello: zhazha", s);
+}
+```
+
+
+
+> `WithMockUser`需要导入依赖
+>
+> ```xml
+> <dependency>
+>     <groupId>org.springframework.security</groupId>
+>     <artifactId>spring-security-test</artifactId>
+> </dependency>
+> ```
+
+
+
+## 注解: 函数即将调用前过滤参数
+
+
+
+函数调用前, 参数的过滤, 过滤后不满足条件的参数将被丢弃, 不再传递到函数中
+
+
+
+```java
+@PreFilter(filterTarget = "users", value = "filterObject.id % 2 != 0")
+public void addUser(List<User> users, Integer other) {
+   System.out.println("users = " + users);
+}
+```
+
+
+
+```java
+@Test
+@WithMockUser(username = "zhazha")
+void addUser() {
+   ArrayList<User> users = new ArrayList<>();
+   for (int i = 0; i < 10; i++) {
+      users.add(new User(Integer.toUnsignedLong(i), "zhazha", "123456", true, false));
+   }
+   helloService.addUser(users, 99);
+}
+```
+
+
+
+结果: 
+
+```sh
+users = [User(id=1, username=zhazha, password=123456, enabled=true, locked=false), User(id=3, username=zhazha, password=123456, enabled=true, locked=false), User(id=5, username=zhazha, password=123456, enabled=true, locked=false), User(id=7, username=zhazha, password=123456, enabled=true, locked=false), User(id=9, username=zhazha, password=123456, enabled=true, locked=false)]
+```
+
+
+
+## 注解: 函数调用后权限判断
+
+
+
+在函数调用后, 再进行权限判断, 很少用, 主要针对ACL权限模式
+
+
+
+```java
+@PostAuthorize(value = "returnObject.password != null and @helloService.hello().equals('hello')")
+public User getUserById(Long id, String passowrd) {
+   return new User(id,"zhazha",passowrd, true, false);
+}
+```
+
+
+
+> 这里还带着函数调用: `@helloService.hello().equals('hello')`
+
+
+
+该注解主要处理点是返回值`returnObject`
+
+
+
+```java
+@WithMockUser(username = "zhazha", roles = "ADMIN")
+@Test
+void getUserById() {
+   User user = helloService.getUserById(1L, "123456");
+   System.out.println(user);
+}
+```
+
+
+
+> 这种在函数调用之后判断权限的方式使用的比较少, 在ACL权限模式可能会用得到, 平时很少
+
+
+
+## 注解: 函数返回值过滤
+
+
+
+过滤函数返回值的内容, 不满足过滤条件的返回值将被丢弃, 剩下的值返回
+
+
+
+
+
+
+
