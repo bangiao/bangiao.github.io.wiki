@@ -697,7 +697,7 @@ static class OAuth2SecurityFilterChainConfiguration {
 
 还有`OAuth2AuthorizedClient`对象明摆着可以自己继承扩展它
 
-![image-20221209173154519](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221209173154519.png)
+![image-20221209173154519](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317186.png)
 
 
 
@@ -733,7 +733,7 @@ SecurityFilterChain oauth2SecurityFilterChain(HttpSecurity http) throws Exceptio
 
 
 
-![image-20221209193005864](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221209193005864.png)
+![image-20221209193005864](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317187.png)
 
 
 
@@ -842,7 +842,7 @@ OAuth2AuthorizationCodeGrantFilter
 
    2. 拿到`http://localhost:8080/oauth2/authorization/gitee`, 并且创建一个`UriComponents`对象
 
-   3. ![image-20221210024138069](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210024138069.png)
+   3. ![image-20221210024138069](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317188.png)
 
    4. 最终这个变量内容大致是这样:
 
@@ -884,7 +884,7 @@ OAuth2AuthorizationCodeGrantFilter
       }
       ```
 
-   2. 涉及到的类![image-20221210030219379](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210030219379.png)
+   2. 涉及到的类![image-20221210030219379](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317189.png)
 
 9. 现在在`OAuth2AuthorizationRequestRedirectFilter#doFilterInternal`函数调用`sendRedirectForAuthorization`函数
 
@@ -943,7 +943,7 @@ OAuth2AuthorizationCodeGrantFilter
 
 - 紧接着是`OAuth2LoginAuthenticationFilter#attemptAuthentication`过滤器
 
-- ![image-20221210032226672](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210032226672.png)
+- ![image-20221210032226672](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317190.png)
 
 - ```java
   // 是否认证, 认证的话直接跳过, 否则抛出异常
@@ -1061,7 +1061,7 @@ public Authentication attemptAuthentication(HttpServletRequest request, HttpServ
 
 那么拿到的这个`oauth2Authentication`对象又在哪里保存呢?
 
-![image-20221211002959386](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221211002959386.png)
+![image-20221211002959386](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317191.png)
 
 
 
@@ -1075,13 +1075,13 @@ public Authentication attemptAuthentication(HttpServletRequest request, HttpServ
 
 图一:
 
-![image-20221210160244517](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210160244517.png)
+![image-20221210160244517](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317192.png)
 
 
 
 图二:
 
-![image-20221211002342262](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221211002342262.png)
+![image-20221211002342262](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317193.png)
 
 
 
@@ -1352,11 +1352,11 @@ private ResponseEntity<OAuth2AccessTokenResponse> getResponse(RequestEntity<?> r
 
 
 
-![RestTemplate的代码](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210220415550.png)
+![RestTemplate的代码](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317194.png)
 
 
 
-![image-20221210221943523](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210221943523.png)
+![image-20221210221943523](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317195.png)
 
 
 
@@ -1364,7 +1364,7 @@ private ResponseEntity<OAuth2AccessTokenResponse> getResponse(RequestEntity<?> r
 
 紧接着在`DefaultMapOAuth2AccessTokenResponseConverter`将`Map`转化成`OAuth2AccessTokenResponse`
 
-![image-20221210222513471](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210222513471.png)
+![image-20221210222513471](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317197.png)
 
 
 
@@ -1380,7 +1380,7 @@ for (Map.Entry<String, Object> entry : source.entrySet()) {
 
 
 
-![image-20221210222650340](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210222650340.png)
+![image-20221210222650340](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317198.png)
 
 
 
@@ -1562,7 +1562,7 @@ public interface OAuth2AccessTokenResponseClient<T extends AbstractOAuth2Authori
 ]
 ```
 
-![image-20221210235736418](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221210235736418.png)
+![image-20221210235736418](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212111317199.png)
 
 
 
