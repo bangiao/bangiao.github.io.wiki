@@ -58,7 +58,9 @@ theme: nico
 
 ![image-20221118215136380](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211182151449.png)
 
-
+> 小白: "为什么会有`parent`?"
+>
+> 小黑: "说白了, 就是将通用功能和独特功能分开, `parent`就是通用功能, 大家都有的功能, 比如说话, 跑步, 而`parent`的`children`们, 都有自己独特的能力, 比如画画天赋, 散打天赋, 唱歌天赋等"
 
 ## AbstractAuthenticationProcessingFilter
 
