@@ -3,7 +3,7 @@ title: "24SpringSecurity-权限管理"
 date: 2022-11-29 00:00:24
 categories: "springcloud"
 tags: 
-    - SpringSecurity
+    - springsecurity
     - 源码分析
     - 过滤器
     - 权限

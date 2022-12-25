@@ -3,7 +3,7 @@ title: "20SpringSecurity-漏洞保护"
 date: 2022-11-28 15:52:20
 categories: "springcloud"
 tags: 
-    - SpringSecurity
+    - springsecurity
     - 认证
     - 登录
     - 源码分析

@@ -3,7 +3,7 @@ title: "29SpringSecurity-OAuth认证"
 date: 2022-12-06 00:00:29
 categories: "springcloud"
 tags: 
-  - SpringSecurity
+  - springsecurity
   - 源码分析
   - 过滤器
   - 权限

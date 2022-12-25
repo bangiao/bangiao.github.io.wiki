@@ -3,7 +3,7 @@ title: "14SpringSecurity-图片认证"
 date: 2022-11-20 09:50:50
 categories: "springcloud"
 tags: 
-    - SpringSecurity
+    - springsecurity
     - 认证
     - 登录
     - 角色

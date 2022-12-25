@@ -3,7 +3,7 @@ title: "16SpringSecurity-JSON格式登录"
 date: 2022-11-25 15:50:50
 categories: "springcloud"
 tags: 
-    - SpringSecurity
+    - springsecurity
     - 认证
     - 登录
     - 源码分析

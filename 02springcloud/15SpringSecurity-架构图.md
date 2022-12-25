@@ -3,7 +3,7 @@ title: "15SpringSecurity-架构图"
 date: 2022-11-21 09:50:50
 categories: "springcloud"
 tags: 
-    - SpringSecurity
+    - springsecurity
     - 认证
     - 登录
     - 角色
