@@ -24,7 +24,7 @@ theme: nico
 
 
 
-在实际开发中, 我们对用户的crud必须跟数据库挂钩, 而不是内存, 本章将罗列怎么做的过程
+ Spring Security默认将用户的数据保存在内存中，但在实际开发中肯定是不可能保存在内存的，需要保存在数据库。
 
 
 
@@ -60,7 +60,9 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
 但是`WebSecurityConfigurerAdapter`早就不推荐使用了
 
-
+> 小白: "不推荐用了，你怎么还要用呢？"
+>
+> 小黑: "你认为企业会用最新版本吗？肯定不是。"
 
 现在都是这么用:
 
@@ -82,11 +84,11 @@ public UserDetailsService inMemoryUserDetailsManager() {
 
 
 
-用户账户都被 put 到这个对象中(也就是内存中)
+用户账户都被 `put` 到这个对象中(也就是内存中)
 
 ![image-20221115111214823](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211151112897.png)
 
-
+> 小白: "底层居然这么简单，就是一个`map`就这样完事了。"
 
 这些代码都相当的简单, 就不深入研究了
 
@@ -104,13 +106,13 @@ public UserDetailsService inMemoryUserDetailsManager() {
 
 
 
-只要Spring容器中不存在
+只要`Spring`容器中不存在
 
 ```java
 AuthenticationManager.class, AuthenticationProvider.class, UserDetailsService.class, AuthenticationManagerResolver.class
 ```
 
-这几个类的Bean, 那么这个自动配置类就开启, 下面的`InMemoryUserDetailsManager`
+这几个类的`Bean`, 那么这个自动配置类就开启, 下面的`InMemoryUserDetailsManager`
 
 ```java
 @Bean
@@ -136,14 +138,14 @@ public InMemoryUserDetailsManager inMemoryUserDetailsManager(SecurityProperties 
 > ```java
 > public interface UserDetailsService {
 >    
->    UserDetails loadUserByUsername(String username) throws UsernameNotFoundException;
+>    	UserDetails loadUserByUsername(String username) throws UsernameNotFoundException;
 > 
 > }
 > ```
 >
 > 内部使用`mybatis/JPA`根据`username`用户, 并将其加入到`Spring`容器内, `SpringSecurity`就会使用我们的`UserDetailsService`
 
-### 基于JDBCUserDetailsManager
+### 基于`JDBCUserDetailsManager`
 
 
 
@@ -168,20 +170,20 @@ public InMemoryUserDetailsManager inMemoryUserDetailsManager(SecurityProperties 
 需要引入这两个依赖
 
 ```java
-        <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jdbc</artifactId>
-        </dependency>
+<dependency>
+    <groupId>mysql</groupId>
+    <artifactId>mysql-connector-java</artifactId>
+    <scope>runtime</scope>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-data-jdbc</artifactId>
+</dependency>
 ```
 
 
 
-在application.yml中填入:
+在`application.yml`中填入:
 
 ```yaml
   datasource:
@@ -196,9 +198,9 @@ public InMemoryUserDetailsManager inMemoryUserDetailsManager(SecurityProperties 
 
 
 
-这种方式虽然可以对数据库进行curd, 但是不太灵活
+这种方式虽然可以对数据库进行`curd`, 但是不太灵活
 
-
+> 小白: "这种方式肯定是很少使用的。"
 
 ### 基于mybatis
 
@@ -206,7 +208,7 @@ public InMemoryUserDetailsManager inMemoryUserDetailsManager(SecurityProperties 
 
 ![image-20221117210444814](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211172104935.png)
 
-
+> 小黑: "这种表结构设计存在问题，企业中肯定是不会这么玩的，这里只是为了 quick start."
 
 代码可以在这里抄:
 
@@ -231,7 +233,11 @@ public class UserDetailsServiceAutoConfiguration {
 	}
 ```
 
+> 小白: "这段代码是从哪里找到的？"
+>
+> 小黑: "找到`SecurityAutoConfiguration`, 就可以找到更多相关自动配置类的。"
 
+![image-20221220230032429](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251642241.png)
 
 依赖
 
@@ -563,9 +569,9 @@ public interface RolesMapper {
 </resultMap>
 ```
 
+> 小黑: "这里的代码不需要人去写，我们只需要写部分`mapper`和`service`的代码就行了，其他代码都是自动生成的。"
 
-
-其他Mapper xml 就不贴了
+其他`Mapper xml`就不贴了
 
 
 
@@ -773,7 +779,7 @@ public class MybatisSpringSecurityApplication {
 </build>
 ```
 
-
+> 小黑: `hibernate`比较麻烦，所以这里使用了JPA并且使用了`querydsl`"
 
 ```yaml
 server:
@@ -1073,7 +1079,9 @@ public class JpaStartApplication {
 
 ![spring-security认证流程图](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211180820279.png)
 
-
+> 小黑: "认证流程前面已经分析过了，这里就不再分析了。"
+>
+> 小黑: "说白了就是从request中读取客户输入的用户名和密码和我们保存在数据库中的用户名和密码进行比较。最后保存在`SecurityContextHolder`的里面。"
 
 ### AuthenticationManager认证管理器
 
@@ -1084,14 +1092,8 @@ public class JpaStartApplication {
 
 
 ```java
-/**
- * Processes an {@link Authentication} request.
- *
- * @author Ben Alex
- */
 public interface AuthenticationManager {
 	Authentication authenticate(Authentication authentication) throws AuthenticationException;
-
 }
 ```
 
@@ -1107,13 +1109,13 @@ public interface AuthenticationManager {
 
 看函数上面的注释:
 
-尝试认证Authentication对象, 如果认证成功, 则返回填充了个Authentication对象(包含授予的角色)
+尝试认证`Authentication`对象, 如果认证成功, 则返回填充了个`Authentication`对象(包含授予的角色)
 
-AuthenticationManager必须遵守下列异常情况:
+`AuthenticationManager`必须遵守下列异常情况:
 
-- DisabledException: 账户不可用必定抛出DisabledException, AuthenticationManager将会检测这个状态
-- LockedException: 如果账户被锁定, 必定抛出LockedException 异常, 并且AuthenticationManager 可以测试账户锁定情况
-- BadCredentialsException: 如果呈现的凭证错误, 抛出BadCredentialsException异常, 同时上面的异常也是可选的, AuthenticationManager 总是检测认证信息
+- `DisabledException`: 账户不可用必定抛出`DisabledException`, `AuthenticationManager`将会检测这个状态
+- `LockedException`: 如果账户被锁定, 必定抛出`LockedException` 异常, 并且`AuthenticationManager` 可以测试账户锁定情况
+- `BadCredentialsException`: 如果呈现的凭证错误, 抛出`BadCredentialsException`异常, 同时上面的异常也是可选的, `AuthenticationManager` 总是检测认证信息
 
 
 
@@ -1180,6 +1182,7 @@ public interface AuthenticationProvider {
 - `forcePrincipalAsString`: 是否强制将 `Principal` 转化成 `String`, 默认是 `false`, 如果设置成 `true`
 
   ![image-20221118153621128](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211181536274.png)
+
   - 将会从`User`对象变成 `User`对象的 `Username`字符串
 
 - `preAuthenticationChecks`: 这个是一个用户账户检测, 检测账户是否被锁定, 是否过期等
@@ -1260,7 +1263,7 @@ public interface AuthenticationProvider {
         // 密码校验成功, 将值什么的传递出去, 后续肯定是存储到SecurityHolder了
         return createSuccessAuthentication(principalToReturn, authentication, user);
     }
-    ```
+  ```
 
   ![image-20221118210500416](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211182105633.png)
 
@@ -1277,11 +1280,11 @@ public interface AuthenticationProvider {
             this.passwordEncoder.matches(presentedPassword, this.userNotFoundEncodedPassword);
         }
     }
-    ```
+  ```
 
-  - 这两段代码如果没有研究透看起来就没啥用, 它的表面功能是在找到不到用户名的时候, 再次对password密码进行验证
+  - 这两段代码如果没有研究透看起来就没啥用, 它的表面功能是在找到不到用户名的时候, 再次对`password`密码进行验证
 
-  - 真正的目的是防止`Side-Channel Attack`(侧信道攻击), 大意是hacker通过验证和响应的时间来确定用户账户是否存在于数据库中, 因为验证用户和验证用户+密码的时间是不同的, 明显验证用户然后失败的时间较短, 验证用户名和密码的时间较长, 如果验证时间较长说明用户名正确, 数据库中有用户名
+  - 真正的目的是防止`Side-Channel Attack`(侧信道攻击), 大意是`hacker`通过验证和响应的时间来确定用户账户是否存在于数据库中, 因为验证用户和验证用户+密码的时间是不同的, 明显验证用户然后失败的时间较短, 验证用户名和密码的时间较长, 如果验证时间较长说明用户名正确, 数据库中有用户名
 
 
 

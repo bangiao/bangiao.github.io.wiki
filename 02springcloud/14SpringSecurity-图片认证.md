@@ -26,7 +26,7 @@ theme: nico
 
 # SpringSecurity认证过程
 
-![SpringSecurity认证流程](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211191324979.png)
+![SpringSecurity认证流程](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212202321656.png)
 
 
 
@@ -40,7 +40,7 @@ theme: nico
 
 
 
-在`Spring Security` 中，由于系统可能同时支持多种不同的认证方式，例如同时支持**用户名/密码认证**、**RememberMe认证**、**手机号码动态认证等**，而不同的认证方式对应了不同的`AuthenticationProvider`，所以一个完整的认证流程可能由多个`AuthenticationProvider` 来提供。
+在`Spring Security` 中，由于系统可能同时支持多种不同的认证方式，例如同时支持**用户名/密码认证**、**`RememberMe`认证**、**手机号码动态认证等**，而不同的认证方式对应了不同的`AuthenticationProvider`，所以一个完整的认证流程可能由多个`AuthenticationProvider` 来提供。
 
 
 
@@ -107,11 +107,7 @@ theme: nico
 
 
 
-> 通俗点讲就是, 查找用户数据时, 如果一个库中的user表没有找到, 那么就到另一个库中查找user表
-
-
-
-
+> 通俗点讲就是, 查找用户数据时, 如果一个库中的`user`表没有找到, 那么就到另一个库中查找`user`表
 
 ## 思路
 
@@ -137,6 +133,8 @@ theme: nico
 
 ![image-20221118224348581](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211182243679.png)
 
+
+
 ![image-20221118224405531](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211182244579.png)
 
 
@@ -159,7 +157,7 @@ theme: nico
 
 
 
-而mybatis 多数据源思路也非常简单
+而`mybatis`多数据源思路也非常简单
 
 
 
@@ -245,17 +243,35 @@ public SqlSessionFactory sqlSessionFactory(@Qualifier("dataSource2") DataSource 
 
 
 
-
-
 这样, 我们调用不同包的`Mapper`接口, 就意味着不同的`sqlSessionFactory`和数据源
-
-
 
 
 
 # 添加登录验证码
 
+## 思路
 
+
+
+图片验证码的思路也非常简单。
+
+首先后端需要返回一张图片给前端，那也就意味着后端需要生成一个字符串，这个字符串将被制造为一张图片传递给前端。然后后端需要保存字符串在内存的任何位置都可以，只要有一个地方保存就可以了，一般保存在`session`中。
+
+所以后端需要添加一个`controller`。让前端添加我们的`controller`的地址。
+
+前端用户输入图片生成的验证码传递给后端后, 我们的拦截器需要把这个图片验证码给拦截下来，然后进行一次比较。
+
+如果比较成功的话才可以进行后面的认证，如果比较失败就直接把请求拦截下来。
+
+所以图片验证的过滤器必须在用户名密码认证之前执行。
+
+通过我们对用户密码认证的源码分析，我们发现用户密码认证是在`UsernamePasswordAuthenticationFilter`类中完成的。
+
+
+
+> 小白: "我看你的意思好像是说只能用过滤器吗？"
+>
+> 小黑: "过滤器是一种方案，其实还可以用认证器。甚至你还可以重写`UsernamePasswordAuthenticationFilter`类, 但是这样子的话会比较麻烦一点，你需要重写更多的东西。"
 
 ## 添加图片验证码的目的是什么?
 
@@ -277,10 +293,10 @@ public SqlSessionFactory sqlSessionFactory(@Qualifier("dataSource2") DataSource 
 
 
 
-SpringSecurity下存在两种方案:
+`SpringSecurity`下存在两种方案:
 
 - 基于过滤器
-- 基于认证Provider
+- 基于认证`Provider`
 
 
 
@@ -293,9 +309,9 @@ SpringSecurity下存在两种方案:
 
 
 1. 我们需要随机生成一个字符串
-2. 将字符串保存在某个介质(session)用于后续和客户输入的验证码进行匹配
+2. 将字符串保存在某个介质(`session`)用于后续和客户输入的验证码进行匹配
 3. 随机的字符串转化成特定的图片
-4. SpringMVC响应图片类型给前端
+4. `SpringMVC`响应图片类型给前端
 
 
 
@@ -391,7 +407,11 @@ public class VerifyCodeController {
 
 
 
-要如何整合到 SpringSecurity 上面进行验证呢?
+> 小黑: "嗯，这种时候是基于重写`UsernamePasswordAuthenticationFilter`过滤器的方法。"
+
+
+
+要如何整合到 `SpringSecurity` 上面进行验证呢?
 
 
 
@@ -445,7 +465,7 @@ public class VerifyCodeFilter extends UsernamePasswordAuthenticationFilter {
 
 ![image-20221119153232201](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211191532273.png)
 
-
+> 小白: "这就是重写，带来的代价么? 还行，问题不大。"
 
 ![image-20221119153257976](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211191532058.png)
 
@@ -457,19 +477,13 @@ public class VerifyCodeFilter extends UsernamePasswordAuthenticationFilter {
 
 
 
-特别麻烦
-
-
-
-但是`UsernamePasswordAuthenticationFilter`是唯一选择么?
-
-
+> 小白: "这种方法的话还是需要注意一下的，要写的东西也比较多，还有没有更简单的方法呢？"
 
 #### 方案
 
 
 
-其实不是, 我们**只要保证我们自定义的过滤器在`UsernamePasswordAuthenticationFilter`过滤器之前执行**就行了
+我们**只要保证我们自定义的过滤器在`UsernamePasswordAuthenticationFilter`过滤器之前执行**就行了
 
 
 
@@ -591,6 +605,8 @@ spring:
 
 
 
+> 小黑: "这里重写`OncePerRequestFilter`过滤器接口的话，意味着每一次请求都会调用到我们重写的`ValidateCodeFilter`过滤器。"
+
 ```java
 /**
  * 使用 OncePerRequestFilter 的方式
@@ -680,6 +696,10 @@ SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Except
 
 
 
+> 小白: "这里是不是一定要重写`OncePerRequestFilter`接口呢?"
+>
+> 小黑: "不需要，只要是接口就可以了。比如: `Filter`, 你只需要将自定义过滤器放在认证之前的那个过滤器前调用就行了。"
+
 ## 基于认证器
 
 
@@ -688,9 +708,7 @@ SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Except
 
 
 
-1. 查找目标类
-2. 继承目标类重写调用数据库之前的方法
-3. 将自定义的类加入到 SpringSecurity 调用流程
+认证器的思路也非常简单，只要找到认证用户名和密码认证器, 并重写该认证器, 然后在认证器中判断图片验证码是否相等，如果相等的话通过super关键是调用父类认证器的认证方法。
 
 
 
@@ -862,15 +880,9 @@ public class SecurityConfig {
 
 
 
-在基于认证器的基础上, 我们将操控的元素修改下.
-
-
-
-`WebAuthenticationDetails`表示额外的用户信息.
-
-
-
-请求用户的`remoteAddress`和`sessionId`等信息，这两个信息都是在另一个`WebAuthenticationDetails`类中定义的，所以我们可以利用`WebAuthenticationDetails`来封装用户的额外信息。
+> 小白: "那新的思路是什么呢？"
+>
+> 小黑: "借助下面这个类实现新的图片验证码思路"
 
 
 
@@ -878,21 +890,112 @@ public class SecurityConfig {
 
 
 
-我们现在的主体思路继承上面的那个类, 添加我们图片的认证码
+> 小白: "那要怎么做呢？"
+>
+> 小黑: "我把具体步骤分为两个"
+>
+> 小黑: "第1步是自定义我们的认证扩展信息类在里面读取用户图片的code和session中的code"
+>
+> 小黑: "第2步是将我们扩展的类加入到spring security中。保证每次请求都会将值存放到我们自定义的对象"
+>
+> 小黑: "我们只需要继承`WebAuthenticationDetails`类。然后将这个类加入到`WebAuthenticationDetailsSource`中。"
 
 
 
-### 步骤
+```java
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+public class MyWebAuthenticationDetails extends WebAuthenticationDetails {
+	
+	private String verifyCode;
+	private String sessionCode;
+	
+	public MyWebAuthenticationDetails(HttpServletRequest request) {
+		super(request);
+		HttpSession session = request.getSession();
+		verifyCode = request.getParameter(Contants.VERIFY_CODE);
+		sessionCode = (String) session.getAttribute(Contants.VERIFY_CODE);
+	}
+}
+```
+
+> 小黑: "前端用户将图片验证码输入添加到请求中，我们后端只要从请求中读出图片验证码就行了。"
+
+```java
+public class MyWebAuthenticationDetailsSource extends WebAuthenticationDetailsSource {
+   
+   @Override
+   public WebAuthenticationDetails buildDetails(HttpServletRequest context) {
+      return new MyWebAuthenticationDetails(context);
+   }
+}
+```
 
 
 
-1. 我们需要controller用于获取图片
+> 小白: "那要怎么加入到spring security中？"
 
 
 
+```java
+httpSecurity.formLogin()
+      .authenticationDetailsSource(new MyWebAuthenticationDetailsSource())
+```
 
+> 小黑: "像上面这么做就行了。"
+>
+> 小白: "'工具'造好了，那你要在实际认证过程中要怎么去用？或者说是怎么去获取这个额外的对象呢？"
+>
+> 小黑: "直接`Authentication.getDetails`就能拿到用户输入的验证码。"
+>
+> 小白: "那现在要怎么用在认证的流程中呢？"
+>
+> 小黑: "方法是自定义认证器"
 
+```java
+public class VerifyCodeAuthenticationProvider extends DaoAuthenticationProvider {
+   
+   @Override
+   public Authentication authenticate(Authentication authentication) throws AuthenticationException {
+      MyWebAuthenticationDetails authenticationDetails = (MyWebAuthenticationDetails) authentication.getDetails();
+      String sessionCode = authenticationDetails.getSessionCode();
+      if (StrUtil.isBlank(sessionCode)) {
+         throw new ValidateCodeException("请重新申请验证码!");
+      }
+      String verifyCode = authenticationDetails.getVerifyCode();
+      if (StrUtil.isBlank(verifyCode) || !StrUtil.equalsIgnoreCase(verifyCode, sessionCode)) {
+         throw new ValidateCodeException("验证码错误");
+      }
+      return super.authenticate(authentication);
+   }
+}
+```
 
+> 小白: "认证器要怎么加入到spring security中？"
 
+```java
+/**
+ * 这里必须是 Bean, 需要是全局单例
+ * @return
+ * @throws Exception
+ */
+@Bean
+public VerifyCodeAuthenticationProvider authenticationProvider() throws Exception {
+   VerifyCodeAuthenticationProvider provider = new VerifyCodeAuthenticationProvider();
+   provider.setUserDetailsService(inMemoryUserDetailsManager());
+   provider.setPasswordEncoder(passwordEncoder());
+   return provider;
+}
 
+@Bean
+public AuthenticationManager authenticationManager(HttpSecurity httpSecurity) throws Exception {
+   AuthenticationManagerBuilder authenticationManagerBuilder = httpSecurity.getSharedObject(AuthenticationManagerBuilder.class);
+   authenticationManagerBuilder.authenticationProvider(authenticationProvider());
+   return authenticationManagerBuilder.build();
+}
+```
 
+> 小黑: "我们可以借助`HttpSecurity`, 读取`AuthenticationManagerBuilder`对象, 然后将认证器加入到上下文中"
+>
+> 小黑: "其实还有很多别的方法，比如说定义这个`Bean`(`ProviderManager`)添加我们的认证器。"

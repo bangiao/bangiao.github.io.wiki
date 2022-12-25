@@ -24,8 +24,8 @@ Spring Security只拦截两种异常, 一种是认证异常, 另一种是权限�
 
 
 
-- AuthenticationException
-- AccessDeniedException
+- `AuthenticationException`
+- `AccessDeniedException`
 
 
 
@@ -94,13 +94,13 @@ Spring Security只拦截两种异常, 一种是认证异常, 另一种是权限�
 > ```java
 > @Override
 > public void configure(H http) {
->    AuthenticationEntryPoint entryPoint = getAuthenticationEntryPoint(http);
->    ExceptionTranslationFilter exceptionTranslationFilter = new ExceptionTranslationFilter(entryPoint,
->          getRequestCache(http));
->    AccessDeniedHandler deniedHandler = getAccessDeniedHandler(http);
->    exceptionTranslationFilter.setAccessDeniedHandler(deniedHandler);
->    exceptionTranslationFilter = postProcess(exceptionTranslationFilter);
->    http.addFilter(exceptionTranslationFilter);
+>        AuthenticationEntryPoint entryPoint = getAuthenticationEntryPoint(http);
+>        ExceptionTranslationFilter exceptionTranslationFilter = new ExceptionTranslationFilter(entryPoint,
+>              getRequestCache(http));
+>        AccessDeniedHandler deniedHandler = getAccessDeniedHandler(http);
+>        exceptionTranslationFilter.setAccessDeniedHandler(deniedHandler);
+>        exceptionTranslationFilter = postProcess(exceptionTranslationFilter);
+>        http.addFilter(exceptionTranslationFilter);
 > }
 > ```
 >
@@ -240,7 +240,7 @@ public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Excepti
 }
 ```
 
-
+> 这里注意了，上面的认证是使用的`json`。而不是`url`。如果你使用的是`URL`的话，那么就要从定向到 `login`地址了。
 
 这样我们在遇到权限异常时前端打印: `forbidden`, 遇到认证异常时前端打印: `请登录`
 

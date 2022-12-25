@@ -20,6 +20,8 @@ tags:
 
 权限管理就是配置 某个用户, 拥有什么权限, 可以访问什么资源, 这整个过程都需要管理
 
+>  Spring security就两个核心，一个核心是认证，另一个核心就是授权。今天要讲的就是授权。
+
 
 
 # Spring Security权限管理策略
@@ -45,7 +47,7 @@ tags:
 
 
 
-用户登录成功, 用户的信息都保存在 Authentication 变量中, 而获得用户的权限都需要调用该类的`Collection<? extends GrantedAuthority> getAuthorities();`函数, 不管你前面使用的是 `Http Basic认证`还是 `Http Digest认证`还是 `form 表单方式认证`, 鉴权都需要调用到上面的那个函数
+用户登录成功, 用户的信息都保存在 `Authentication` 变量中, 而获得用户的权限都需要调用该类的`Collection<? extends GrantedAuthority> getAuthorities();`函数, 不管你前面使用的是 `Http Basic认证`还是 `Http Digest认证`还是 `form 表单方式认证`, 鉴权都需要调用到上面的那个函数
 
 > 无论何种方式认证, 都不影响鉴权
 

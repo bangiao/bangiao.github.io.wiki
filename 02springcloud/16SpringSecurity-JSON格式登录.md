@@ -317,7 +317,7 @@ public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws
          .and()
          .csrf()
          .disable()
-         .addFilterAt(loginFilter(), UsernamePasswordAuthenticationFilter.class) // 这个必须在后面, 不能放在前面, 否则会出错
+         .addFilterAt(loginFilter(), UsernamePasswordAuthenticationFilter.class) // addFilterAt 必须在后面, 不能放在前面, 否则会出错
          .build();
 }
 ```

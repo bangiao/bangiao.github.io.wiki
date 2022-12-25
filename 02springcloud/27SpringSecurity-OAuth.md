@@ -269,7 +269,11 @@ OAuth 2.0 对于如何颁发令牌的细节，规定得非常详细。具体来�
 
 # GitHub授权登录
 
-
+> 说句实话，国内不建议使用github, 因为墙问题, 需要梯子
+>
+> 如果你没没有使用梯子。而是使用fast git或者是别的这种修改hosts的工具。那么可能存在`SSL`问题。这一点值得注意。
+>
+> 推荐国内使用码云。
 
 官方文档地址: [Creating an OAuth App - GitHub Docs](https://docs.github.com/en/developers/apps/building-oauth-apps/creating-an-oauth-app)
 

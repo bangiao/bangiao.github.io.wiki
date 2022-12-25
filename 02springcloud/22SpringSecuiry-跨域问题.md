@@ -639,3 +639,19 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 
 
 源码就不分析了, 说白了就是借助上面的方法帮忙 `new CorsFilter` 过滤器和填充内容
+
+
+
+## 踩坑
+
+
+
+我这里呢，给出一些建议，如果你的项目使用的spring gateway，也就是网关的存在，那么你最好跨域就不要在spring security中使用的。直接在spring gateway里面用就可以了。这样会少走很多坑。
+
+
+
+因为spring security说白了是过滤器，而spring gateway也是过滤器，这两个过滤器有的时候会串台。
+
+特别是在发现异常的时候。有的时候会绕过双方的拦截器过程直接跳转到异常处理环节，这样就会出现问题。
+
+这里一定要着重关注这一点。他们之间的顺序很重要，出现异常也要防护。
