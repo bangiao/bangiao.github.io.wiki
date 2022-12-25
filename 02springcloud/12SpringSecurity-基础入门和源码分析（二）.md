@@ -133,7 +133,7 @@ public interface Authentication extends Principal, Serializable {
 > 小白：“这个类问题很大啊，需要特别关注”
 >
 > 小黑：“嗯，这是一个接口，说明有实现类”
->  ![image-20221217161305801](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221217161305801.png)
+>  ![image-20221217161305801](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251728016.png)
 >
 > 小黑：”我给你标注出来了，spring security默认使用的那个实现类，还有几个比较重要的后续还会重点介绍“
 
@@ -218,7 +218,7 @@ public interface AuthenticationManager {
    1. 拿着我们从请求中拿到的用户名和密码到ss中认证，也就是调用`AbstractUserDetailsAuthenticationProvider`的`authenticate`的方法，该方法的`authentication`参数里面就存储着客户的用户密码
    2. 接着调用`DaoAuthenticationProvider.retrieveUser`方法从**内存/数据库**中读取用户密码
 
-![image-20221217191819388](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221217191819388.png)
+![image-20221217191819388](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251728935.png)
 
 
 
@@ -297,7 +297,7 @@ protected void additionalAuthenticationChecks(UserDetails userDetails,
 >
 > 小黑：“这个过程在这里`AbstractAuthenticationProcessingFilter#successfulAuthentication`”
 >
-> ![image-20221217203210960](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221217203210960.png)
+> ![image-20221217203210960](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251728246.png)
 >
 > 小黑：“看到上面三行代码了么？我们的认证信息就是被保存到`SecurityContextHolder`上下文了，该上下文通过`ThreadLocal<SecurityContext>`实现”
 >
@@ -324,23 +324,23 @@ protected void additionalAuthenticationChecks(UserDetails userDetails,
 
 > 小白: "上面这个`manager`是怎么回事？和认证的`manager`一样吗？"
 
-![image-20221220151112133](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221220151112133.png)
+![image-20221220151112133](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251729876.png)
 
 > 小黑: "看到了吗？其实是一样的。`Manager`就是类似于集合。集合里面的元素就是投票器。 `Manager`可以根据投票器`AccessDecisionVoter`的`supports`函数去判断资源是否支持我们的这个投票器。支持的投票器，会将他的资源所需要的权限和当前用户所有的权限进行比较。如果符合的话就直接返回成功的状态，否则的话会继续遍历下一个投票器，判断下一个投票器是否满足条件。"
 >
 > 小白: "那这不就是一个集合的遍历吗？挺简单的。"
 
-![image-20221220173146183](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221220173146183.png)
+![image-20221220173146183](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251729957.png)
 
 > 小白: "等一下等一下这些资源的权限都保存在哪里？"
 >
 > 小黑: " Spring security提供了一个接口`SecurityMetadataSource`, 这个接口提供了很多自定义的实现。而是Spring security默认使用的是这个结果的实现类`DefaultFilterInvocationSecurityMetadataSource`, 这里面提供了一个`map`来存储。"
 
-![image-20221220203920997](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221220203920997.png)
+![image-20221220203920997](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251729052.png)
 
 > 小黑: "这个实现类的内容主要是从`HttpSecurity`拿到的, 也就是下图的部分，这里记录了哪一些`url`需要授权。在spring security中这边都被配置为`RequestMatcher`匹配器。"
 
-![image-20221220203801957](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221220203801957.png)
+![image-20221220203801957](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251729084.png)
 
 > 小黑: "`SecurityMetadataSource`我们可以自己实现这个接口。"
 
@@ -421,11 +421,11 @@ public interface AccessDecisionVoter<S> {
 >
 > 小黑: "前面的两个`supports`方法可以看得出来是根据参数去判断是否支持。投票函数有三个参数，第一个是当前登录的用户。中间一个参数是资源。这个资源可能有两种，一种是方法, 还有一种是URL, 第三个参数表示第二个数所需的权限。"
 
-![image-20221220172616373](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221220172616373.png)
+![image-20221220172616373](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251729589.png)
 
 > 小黑: "在投票函数里头就会看到。代码根据`Authentication`参数拿到用当前用户的所有权限。投票器默认返回值是无权限访问，所以在投票器内遍历判断，可以修改这个默认状态，为授权和缺省"
 
-![image-20221220172447961](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221220172447961.png)
+![image-20221220172447961](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212251729237.png)
 
 
 
