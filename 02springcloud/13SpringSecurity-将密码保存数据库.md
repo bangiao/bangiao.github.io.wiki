@@ -13,6 +13,9 @@ tags:
     - JPA
     - mybatis
     - 数据库
+    - 加密
+    - 密码
+    - 加密方式
 theme: nico
 ---
 
@@ -1289,4 +1292,131 @@ public interface AuthenticationProvider {
 
 
 > 侧信道攻击: 不是暴力破解或是研究加密算法的弱点, 它是基于从密码系统的物理实现中获取信息, 比如时间, 功率消耗, 电磁泄漏等, 这些信息可被利用于对系统的进一步破解.
+
+
+
+## 自动更新密码加密方式
+
+
+
+> 小白: "假设我们的密码都是`MD5`的。那如果有一天`MD5`出现漏洞了怎么办？"
+>
+> 小黑: " Spring security提供了升级加密方式的方案，只要用户登录了他们自己的账号，那么它的密码加密方式将会被升级。比如从`MD5`升级到`bcrypt`"
+
+
+
+使提供了这种密码加密方式升级的方案，我们只要简单地实现一个接口就可以了。
+
+![image-20221227152514975](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803289.png)
+
+上面这张图就是升级加密方式的源代码，可以看得出来这个`UserDetailsPasswordService`的作用，只要我们在`DaoAuthenticationProvider`这个类中设置了这个接口，那么并且这个密码还是可以升级的，那么我们就可以对其进行密码加密方式升级。
+
+
+
+> 小白: "那我们现在要怎么提供一个这个接口，让spring security为我们升级加密方式呢？"
+>
+> 小黑: "它有三种方式配置密码加密升级服务。"
+
+
+
+### 第一种方式
+
+
+
+> 这种方式就是和这个`UserDetailsService`一起实现。也就是多接口实现
+
+```java
+public class UserService implements UserDetailsService, UserDetailsPasswordService {
+	@Resource
+	private UsersMapper usersMapper;
+	
+	/**
+	 * 升级用户密码为当前加密方式
+	 *
+	 * @param user        要修改的用户, 这个用户必须有 id
+	 * @param newPassword 新的密码, 该密码已经被 passwordEncoder 加密
+	 * @return
+	 */
+	@Override
+	public UserDetails updatePassword(UserDetails user, String newPassword) {
+		if (user instanceof Users users) {
+			users.setPassword(newPassword);
+			usersMapper.updateByPrimaryKeySelective(users);
+		}
+		return user;
+	}
+	
+	@Override
+	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+		Optional<Users> optionalUsers = usersMapper.loadUserByUsername(username);
+		return optionalUsers.orElse(null);
+	}
+}
+```
+
+这样就完成了密码的升级。
+
+![image-20221227164226020](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803291.png)
+
+
+
+只要你登录成功就会自动升级为`bcrypt`加密算法。
+
+![image-20221227173030815](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803292.png)
+
+
+
+> 小白: "为什么选择的是`bcrypt`算法而不是其他算法？"
+>
+> 小黑: "看源码他默认就是`bcrypt`算法。"
+
+![image-20221227173425230](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803293.png)
+
+![image-20221227173532933](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803294.png)
+
+
+
+> 小黑: "所以你要修改成升级到其他加密算法也很简单, 自定义属于你的`DelegatingPasswordEncoder`, 也配置一个默认的加密方式, 然后添加到 Spring Bean 中就好了, 他会自动加载你自定义的`DelegatingPasswordEncoder`"
+>
+> 小黑: "另外, 你还需要注意, 在自定义`DelegatingPasswordEncoder`时, 需要确保你能够登录到你的系统中, 所以需要添加原先在数据库中需要升级的加密算法, 比如, 你数据库中原先的加密算法是`{noop}123456`, 那么你在自定义时, 也需要加上下图的这句话"
+
+![image-20221227174333455](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803295.png)
+
+
+
+### 第二种方式
+
+
+
+![image-20221227175016517](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212271803296.png)
+
+
+
+可以直接自定义`UserDetailsPasswordService`实现, 并加入到Spring Bean中
+
+
+
+```java
+@Resource
+private UsersMapper usersMapper;
+
+// 这里也仅仅不去实现UserDetailsPasswordService罢了
+@Bean
+public UserService1 userService1() throws Exception {
+    return new UserService1();
+}
+
+@Bean
+public UserDetailsPasswordService userDetailsPasswordService() throws Exception {
+    return (user, newPassword) -> {
+       if (user instanceof Users users) {
+          users.setPassword(newPassword);
+          usersMapper.updateByPrimaryKeySelective(users);
+       }
+       return user;
+    };
+}
+```
+
+
 
