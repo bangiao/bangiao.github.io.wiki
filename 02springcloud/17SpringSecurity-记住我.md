@@ -35,147 +35,6 @@ theme: nico
 
 > Remember Me是一种服务器行为, 由服务器记录信息
 
-#### 小白方案
-
-> 小黑: "小白我考考你, 如果让你设计`rememberMe`功能，你要怎么设计？"
->
-> 小白: "让我设计的话我会将 `session`中的内容读写出来存放到数据库中或者是第三方缓存中，这样即使微服务重启或者用户关闭浏览器等, 就会第一时间读取到这些数据。"
->
-> 小白: "所以我需要在`session`中没有我们的用户信息时，先判断一下我们存储的数据库是否存在用户信息，然后再考虑是否实施用户登录行为。"
->
-> 小黑: "这我就有话说了"
-
-
-
-#### 初次登录
-
-> 小黑: 你说的流程大体都对，但实际上还是有一些问题的。
->
-> - 第1点，你的session的内容太多了，其实只需要存储一些必须的东西，就是比如说用户名, 用户状态等。如果你session中的所有内容都拷贝并保存在数据库的话，会导致资源的浪费，毕竟用户很多。
->
-> - 第2点, 我们对存储的数据也是有要求的，存储的数据必须保证它是唯一的。存储的数据还需要一些日期。因为可能会有同名用户多次登录的情况。而且是在不同的设备上。
-> - 第3点，如果用户在跨设备上使用的话，那么那么你这台设备就必须要有一个唯一匹配的数据。比如你的账户小明在a电脑上登录了，现在你去网吧，电脑上也登录了小明这个用户，那你怎么判断是在电脑A上登录还是在网吧电脑上登录的呢？所以在电脑上还是需要存放一些唯一标识的，这就跟上面第2点对上了。
->
-> 小白: "那spring security要怎么实现这些呢？"
->
-> 小黑: "首先spring security要有一个配置，这个配置去启动，remember-me操作。"
-
-```java
-@Bean
-public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
-   return httpSecurity.rememberMe()
-}
-```
-
-> 小黑: "这样前端就可以在表单上加上一个`key value`操作。`key = 'remember-me', value = 'on/off'`"
->
-> 小黑: "后端接收到这个表单之后。去判断前端用户是否勾选了`remember me`操作。收到后端，收到前端的remember-me操作之后，将会创建两个属性: `series`和`token`"
-
-![image-20221126104309912](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261043010.png)
-
-```java
-PersistentRememberMeToken persistentToken = new PersistentRememberMeToken(username, generateSeriesData(),
-      generateTokenData(), new Date());
-```
-
-> 小黑: "上面的两个`generate`函数就是生成的两个那两个属性。里面的实践方法其实很简单，就是两个UUID, 然后通过 Base64 加密了下"
->
-> 小白: "那为什么要配置两个这样的属性呢？有什么作用？"
->
-> 小黑: "`token`表示一个会话。 `series`是表示用户用用户名和密码登录。这样设计的好处是可以多电脑登录。"
->
-> 小白: "那你继续讲。"
->
-> 小黑: "后端会将生成的两个属性和用户名，还有最后登录的时间一起保存到数据库中。"
-
-```java
-public class PersistentRememberMeToken {
-
-   private final String username;
-
-   private final String series;
-
-   private final String tokenValue;
-
-   private final Date date;
-}
-```
-
-> 小黑: "但是需要注意的是，本次登录其实使用的是用你密码方式登录，而不是remember me方式登录，所以存在一个问题，就是后面如果有一些URL，它配置为只有remember me才能访问的话"
->
-> 小黑: "因为我们使用的是用户名密码登录，所以无法访问。如果浏览器被关闭之后，然后再次打开此时，在访问remember me的URL才可以访问，因为用户关闭浏览器和重新打开浏览器，这一过程其实是会话的关闭和开启。此时才算remember-me方式登录。"
-
-
-
-#### 如何维持remember-me登录?
-
-
-
-> 小白: "那现在有个问题了，你竟然把数据保存在了数据库中，那我下次把会话关闭，然后重新打开。怎么判断我还是自动登录呢？"
->
-> 小黑: "你要注意一点，spring security它是一个过滤器集合，也就是它是管理一个过滤器的。所以记住我这项功能，它也是一个过滤器。所以我们只要保证这个过滤器，跳转到自动登录页面之前，判断一下到底是不是自动登录方式登录的系统就可以了。"
->
-> 小白: "具体要怎么操作呢？"
->
-> 小黑: "你要记住，每一个浏览器在访问。服务器的时候都会有cookie和session, 如果你是以记住我方式，登录过我们的系统，那么你在cookie中就一定会保存相关的标识。"
->
-> 小黑: " Cookie里面存储的是两个属性的加密。中间使用`:`进行分割。"
->
-> 小黑: "此时你只需要将cookie中存储的信息发送给后端，后端会解析出相关的属性，这两个属性就是前面我们已经讲过的`token`和`series`是属性。现在拿着这两个属性去数据库中读取相关的自动登录信息。如果从数据库中读取到相关的信息。那么它就不会跳转到登录页面，而是继续访问我们的网页。"
->
-> 小白: "等等, 那前面讲过的spring security上下文`SecurityContextHolder`呢？他应该是保存在`session`中吧。 `Session`, 噢，对噢，它保存在`session`中。没事了没事了"
->
-> 小黑: "你这么说的话那是错的，其实他在启动的时候会去数据库中读取你保存的信息。"
-
-![image-20221223003245206](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251644438.png)
-
-![image-20221223003515354](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251644439.png)
-
-> 小黑: "读写完之后他会带着上面的`username`去读取`users表`。"
-
-![image-20221223003412187](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251644440.png)
-
-![image-20221223003619702](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251644441.png)
-
-> 小黑: "上面还做了一些判断，首先你拿出了这些数据的时候，他会首先判断token，等判断完token之后再继续判断是否过期，这个时间定在两周，如果超过两周它就过期了。"
-
-![image-20221223003743490](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251644442.png)
-
-> 小黑: "在最后的返回地方就拿着username去user表里面去查。等到查询出来之后呢，存储到新创建的`SecurityContextHolder`上下文。"
->
-> 小白: "哦，那微服务重启的话也是直接从这里拿了，所以 Spring security的上下文其实是没什么问题的。"
->
-> 小黑: "对的情况就是这么个情况。这里还有一个地方值得关注。"
-
-![image-20221223004206466](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202212251644443.png)
-
-> 小黑: "看到没`token`更新了，但是`series`没更新。这也印证了前面的那个那句话，`token`会跟随着绘画的创建而创建，所以每次有一个新的会话的话，那么就会有一个新的`token`，但是`series`只会有一个。除非你用用户名和密码重新登录了一次。"
-
-
-
-#### 总结
-
-> 小白: "那我最后再做一个总结吧。记住我操作的话，他需要spring security手动开启，开启之后前端还要加上key value为remember me的存在。如果前端remember me的值为on, 他就会将这些数据存储在数据库(存储在数据库的过程，需要程序员去自定义实现它。)。这是第1次登录时勾选remember me的过程。"
-
-```java
-@Bean
-public JdbcTokenRepositoryImpl tokenRepository() {
-   JdbcTokenRepositoryImpl tokenRepository = new JdbcTokenRepositoryImpl();
-   // 是否让 JdbcTokenRepositoryImpl 类创建表结构
-   tokenRepository.setCreateTableOnStartup(false);
-   // 设置数据源
-   tokenRepository.setDataSource(dataSource);
-   return tokenRepository;
-}
-```
-
-```java
-httpSecurity.rememberMe() // 启动rememberMe功能
-            .tokenRepository(tokenRepository()) // 添加到 rememberMe 中
-```
-
-> 小白: "如果会话被销毁。也就是说浏览器被关闭。那么在下次打开浏览器访问我们的网站时。 Remember me的过滤器会拦截请求。并从数据库中读取先前保存的remember me对象的数据。如果该数据不存在那么走重新认证的过程，也就是跳转的登录页面让用户输入用名和密码重新登录。如果从数据库中查询到remember me对象的话。那么将从中创建一个新的`token`属性。并且在将该对象的`username`内读取出来。用于查询数据库中的`users`对象。将该查询出来的对象存放到一个新创建的`SecurityContextHolder`上下文。完毕。"
-
 ### 怎么做?(quick start)
 
 
@@ -281,7 +140,7 @@ public class SecurityConfig {
 				.permitAll()
 				.and()
 				.rememberMe()
-				.key("zhazha")
+				.key("zhazha") // 这里有点像撒盐
 				.and()
 				.csrf()
 				.disable()
@@ -305,207 +164,46 @@ public class SecurityConfig {
 
 
 
-> 存在安全隐患
+> 小白: "直接暴露了我们的remember me的配置，也就是`series`和`token`。存在安全隐患吧?"
+>
+> 小黑: "是的, 这样黑客就可以根据他截获的`cookie`中`remember me`的值进行伪造访问，直接获取到我们数据库中个人信息。"
+>
+> 小黑: "如果我们仔细查看`TokenBasedRememberMeServices`的话，就会发现他每一次的`remember-me`的值都不会改变。这样更加不安全."
 
+![image-20221228002846781](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212280117322.png)
 
+> 小黑: "真的要买就4行核心代码。第1部分主要是拿到过期时间，第2部分拿到内存中的用户信息，第3部分就是创建出一个签名，最后对比一下完事。所以这样子的话，最后客户端`cookie`的值还是不会发生任何的改变。"
 
-#### 底层都做了什么?
+![image-20221228002312886](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212280117324.png)
 
+> 但是spring security也提供了一些解决方案。我们只要进自定义的`TokenRepository`, 我们就会走`PersistentTokenBasedRememberMeServices`, 这里的`token`会不断发生变化, 这样虽然还是能够被窃取一次, 但总体安全, 我们还能够配合`_csrf`进行验证,基本上完美解决窃取问题
 
-
-我分为两个部分:
-
-1. `rememberme`服务创建和保存`cookie`的过程
-2. 触发`cookie rememberme`机制
-
-
-
-##### 创建和保存的过程
-
-
-
-- 流程
-
-
-
-![记住我在自动登录时的源码分析](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271130581.png)
-
-
-
-仔细分析过程, 可以发现, `rememberme` 的属性应该会在`SpringSecurity`的登录的账户和密码验证通过之后才会配置的功能
-
-![image-20221126171218557](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261712755.png)
-
-
-
-但是在这里没有关键的代码
-
-![image-20221126171415965](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261714060.png)
-
-那么关键代码可能在
-
-- 这个函数内部
-- 这个函数返回之后
-
-
-
-为了确定这个问题, 我们回到前面总结的流程
-
-
-
-![image-20221126200406409](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262004522.png)
-
-
-
-那张流程图的左下角部分, 就能看到该功能
-
-
-
-可以看到持有该属性的类:
-
-![image-20221126195649073](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261956167.png)
-
-
-
-在这个类
-
-```java
-org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter#successfulAuthentication
-```
-
-![image-20221126200517948](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262005060.png)
-
-
-
-进入函数之后, 可以看到我们配置的Bean:
-
-![image-20221126201228065](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262012179.png)
-
-
-
-也就是这个类:
-
-![image-20221126201253840](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262012035.png)
-
-
-
-`createNewToken`这个函数将前面我们配置好的数据
-
-![image-20221126201802150](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262018241.png)
-
-插入到数据库中
-
-
-
-`insert into persistent_logins (username, series, token, last_used) values(?,?,?,?)`
-
-
-
-接着将内容存储到Cookie中
-
-```java
-addCookie(persistentToken, request, response);
-```
-
-
-
-```java
-protected void setCookie(String[] tokens, int maxAge, HttpServletRequest request, HttpServletResponse response) {
-   // (1)
-   String cookieValue = encodeCookie(tokens);
-   // 创建 cookie
-   Cookie cookie = new Cookie(this.cookieName, cookieValue);
-   // 设置cookie生命周期, 按秒计算, 默认设置1209600秒也就是 15 天
-   cookie.setMaxAge(maxAge);
-   // 设置 cookie有效的路径, 这里默认设置为 "/" 表示 cookie对所有路径有效
-   cookie.setPath(getCookiePath(request));
-   if (this.cookieDomain != null) {
-      // 设置 cookie 的域名, 在特定域名下才能够设置 cookie
-      // 默认情况为当前域名, 而域名的设置智能设置当前域名或者当前域名的父级域名
-      cookie.setDomain(this.cookieDomain);
-   }
-   if (maxAge < 1) {
-      // 设置不同的规范
-      cookie.setVersion(1);
-   }
-   cookie.setSecure((this.useSecureCookie != null) ? this.useSecureCookie : request.isSecure());
-   // 保证 cookie 在 client 端是隐藏的, JavaScript无法获取 cookie信息, 防止xss攻击
-   cookie.setHttpOnly(true);
-   // cookie 添加到响应
-   response.addCookie(cookie);
-}
-```
-
-
-
-(1)在这里将两个字符串整合在一起
-
-![image-20221126203745786](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262037887.png)
-
-
-
-整合成: `dsXPNHvfIOuOG%2FiwlnSaCg%3D%3D:4oZ%2Bf0ExQi1lPwmkSW6N5A%3D%3D`
-
-接着借助`Base64.getEncoder().encode`函数编码成: `ZHNYUE5IdmZJT3VPRyUyRml3bG5TYUNnJTNEJTNEOjRvWiUyQmYwRXhRaTFsUHdta1NXNk41QSUzRCUzRA`
-
-
-
-##### 触发过程
-
-
-
-- 流程
-
-
-
-![SpringSecurity自动登录触发源码分析](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271003798.png)
-
-
-
-
-
-- 找到关键的过滤器
-
-
-
-![image-20221126161049552](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261610625.png)
-
-
-
-配置了新的类`RememberMeConfigurer`
-
-```sh
-Configures Remember Me authentication. This typically involves the user checking a box when they enter their username and password that states to "Remember Me".
-```
-
-这个类添加了一个`Filter`到 `spring security chain`
-
-![image-20221126164157737](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261641816.png)
-
-所以核心代码在这里`RememberMeAuthenticationFilter`
-
-
-
-```java
-RememberMeAuthenticationFilter rememberMeFilter = new RememberMeAuthenticationFilter(
-      http.getSharedObject(AuthenticationManager.class), this.rememberMeServices);
-```
-
-![image-20221126164713009](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261647075.png)
-
-
-
-这两个对象必须被指定, 否则会报错
-
-
-
-
+![image-20221228005251544](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212280117325.png)
 
 
 
 ## 持久化令牌
 
-> 搞得好像很高级的样子，其实就是把我们前面的`PersistentRememberMeToken`对象存储到数据库中而已。
+
+
+> 将令牌从内存转移到数据库
+
+
+
+> 小黑: "这种方式是换了一种策略去实现`remember-me`功能。使用`TokenBasedRememberMeServices`变成使用`PersistentTokenBasedRememberMeServices`"
+>
+> 小白: "那我们要怎么去切换这种策略呢？"
+>
+> 小黑: "非常简单，存在两种方式。"
+
+```java
+httpSecurity.rememberMe()
+      // .rememberMeServices(new PersistentTokenBasedRememberMeServices("1112", 
+      //      userDetailsService(), tokenRepository())) // 第一种
+      .tokenRepository(tokenRepository()) // 第二种
+```
+
+> 小白: "两相对比一下，我喜欢第二种方式"
 
 持久化令牌跟数据库相关, 与传统方式相比较, 多出了两个`key`: `series`和`token`.
 
@@ -588,6 +286,149 @@ public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws
 
 
 
+##### 小白方案
+
+> 小黑: "小白我考考你, 如果让你设计`rememberMe`功能，你要怎么设计？"
+>
+> 小白: "让我设计的话我会将 `session`中的内容读写出来存放到数据库中或者是第三方缓存中，这样即使微服务重启或者用户关闭浏览器等, 就会第一时间读取到这些数据。"
+>
+> 小白: "所以我需要在`session`中没有我们的用户信息时，先判断一下我们存储的数据库是否存在用户信息，然后再考虑是否实施用户登录行为。"
+>
+> 小黑: "这我就有话说了, 服务端的`session`过期了, 那你怎么查到我们数据库中的数据呢?"
+>
+> 小白: "我想想, 我觉得可以存储到 `cookie` 中, 但时候先解析`cookie`看看能不能拿到相关数据先"
+>
+> 小黑: 你说的流程大体都对，但实际上还是有一些问题的。
+>
+> - 第1点，你的session的内容太多了，其实只需要存储一些必须的东西，就是比如说用户名, 创建时间等。如果你session中的所有内容都拷贝并保存在数据库的话，会导致资源的浪费，毕竟用户很多。
+>
+> - 第2点, 我们对存储的数据也是有要求的，存储的数据必须保证它是唯一的。存储的数据还需要一些日期。因为可能会有同名用户多次登录的情况。而且是在不同的设备上。
+> - 第3点，如果用户在跨设备上使用的话，那么那么你这台设备就必须要有一个唯一匹配的数据。比如你的账户小明在a电脑上登录了，现在你去网吧，电脑上也登录了小明这个用户，那你怎么判断是在电脑A上登录还是在网吧电脑上登录的呢？所以在电脑上还是需要存放一些唯一标识的，这就跟上面第2点对上了。
+
+
+
+
+
+我分为两个部分:
+
+1. `rememberme`服务创建和保存`cookie`的过程
+2. 触发`cookie rememberme`机制
+
+
+
+##### 创建和保存的过程
+
+
+
+- 流程
+
+> 所以下面这张图是有问题的，如果用默认的流程走的话，它不会走`PersistentTokenBasedRememberMeServices`类, 而是`TokenBasedRememberMeServices`
+
+![记住我在自动登录时的源码分析](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271130581.png)
+
+
+
+如果你仔细研究过源码的话，你可以发现在认证成功的源码最后会有一个 `successfulAuthentication`函数. 这个函数最后保存了登录成功`remember-me`个人信息。
+
+```java
+org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter#successfulAuthentication
+```
+
+![image-20221126200517948](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262005060.png)
+
+
+
+进入函数之后, 可以看到我们配置的Bean:
+
+![image-20221126201228065](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262012179.png)
+
+
+
+也就是这个类:
+
+![image-20221126201253840](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262012035.png)
+
+
+
+`createNewToken`这个函数将前面我们配置好的数据
+
+![image-20221126201802150](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262018241.png)
+
+插入到数据库中
+
+
+
+`insert into persistent_logins (username, series, token, last_used) values(?,?,?,?)`
+
+
+
+接着将内容存储到Cookie中
+
+```java
+addCookie(persistentToken, request, response);
+```
+
+
+
+```java
+protected void setCookie(String[] tokens, int maxAge, HttpServletRequest request, HttpServletResponse response) {
+   // (1)
+   String cookieValue = encodeCookie(tokens);
+   // 创建 cookie
+   Cookie cookie = new Cookie(this.cookieName, cookieValue);
+   // 设置cookie生命周期, 按秒计算, 默认设置1209600秒也就是 15 天
+   cookie.setMaxAge(maxAge);
+   // 设置 cookie有效的路径, 这里默认设置为 "/" 表示 cookie对所有路径有效
+   cookie.setPath(getCookiePath(request));
+   if (this.cookieDomain != null) {
+      // 设置 cookie 的域名, 在特定域名下才能够设置 cookie
+      // 默认情况为当前域名, 而域名的设置智能设置当前域名或者当前域名的父级域名
+      cookie.setDomain(this.cookieDomain);
+   }
+   if (maxAge < 1) {
+      // 设置不同的规范
+      cookie.setVersion(1);
+   }
+   cookie.setSecure((this.useSecureCookie != null) ? this.useSecureCookie : request.isSecure());
+   // 保证 cookie 在 client 端是隐藏的, JavaScript无法获取 cookie信息, 防止xss攻击
+   cookie.setHttpOnly(true);
+   // cookie 添加到响应
+   response.addCookie(cookie);
+}
+```
+
+
+
+(1)在这里将两个字符串整合在一起
+
+![image-20221126203745786](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211262037887.png)
+
+
+
+整合成: `dsXPNHvfIOuOG%2FiwlnSaCg%3D%3D:4oZ%2Bf0ExQi1lPwmkSW6N5A%3D%3D`
+
+接着借助`Base64.getEncoder().encode`函数编码成: `ZHNYUE5IdmZJT3VPRyUyRml3bG5TYUNnJTNEJTNEOjRvWiUyQmYwRXhRaTFsUHdta1NXNk41QSUzRCUzRA`
+
+
+
+> 小白: "这样客户端就可以利用`cookie`拿到我们存储的个人信息了。"
+
+##### 触发过程
+
+
+
+- 流程
+
+
+
+![SpringSecurity自动登录触发源码分析](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211271003798.png)
+
+
+
+下面是`PersistentTokenRepository`接口
+
+
+
 ![image-20221126155756328](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261557418.png)
 
 ![image-20221126155811220](https://jsd.cdn.zzko.cn/gh/bangiao/blog_images@main/blog/202211261558302.png)
@@ -615,6 +456,10 @@ public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws
 
 
 ## 二次校验功能的实现
+
+
+
+> 很多敏感URL，需要二次输入密码认证。所以便拥有了本章的内容。
 
 
 
@@ -786,9 +631,309 @@ public class SecurityConfig {
 
 
 
-## 踩坑
+## 实战2: 前后端分离remember-me
 
 
 
+前后端分离无非是`request`跟`response`的参数读写一般是通过JSON的方式。和传统方式的区别就在这里了。
 
 
+
+所以我们只要关注在整个认证流程中读取和写入`request`和`response`的点, 只要发现从这里面读取出任何的参数或者写出任何参数，都全部改成`JSON`。
+
+
+
+所以我们要重写`UsernamePasswordAuthenticationFilter`过滤器也是如此。
+
+`remember-me`功能的对于`request`和`response`的读写只要关注`RememberMeServices`接口便可
+
+
+
+从整个rememberme功能之中，只有这么一个函数需要特别注意。
+
+![image-20221228183524442](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212281845164.png)
+
+![image-20221228183601841](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212281845166.png)
+
+
+
+所以我们重写这段代码：
+
+这段是request读相关代码修改
+
+```java
+public class MyRememberMeService extends PersistentTokenBasedRememberMeServices {
+   
+   private static Field alwaysRememberF;
+   
+   static {
+      try {
+         Class<AbstractRememberMeServices> clazz = AbstractRememberMeServices.class;
+         alwaysRememberF = clazz.getDeclaredField("alwaysRemember");
+         alwaysRememberF.setAccessible(true);
+      } catch (Exception e) {
+         e.printStackTrace();
+      }
+   }
+   
+   public MyRememberMeService(String key, UserDetailsService userDetailsService, PersistentTokenRepository tokenRepository) {
+      super(key, userDetailsService, tokenRepository);
+   }
+   
+   @SneakyThrows
+   @Override
+   protected boolean rememberMeRequested(HttpServletRequest request, String parameter) {
+      if (getAlwaysRemember()) {
+         return true;
+      }
+      // 这里在认证器的时候, 需要读取出来保存到 request 的 attribute 中
+      String paramValue = (String) request.getAttribute(parameter);
+      if (paramValue != null) {
+         return "true".equalsIgnoreCase(paramValue) || "on".equalsIgnoreCase(paramValue)
+               || "yes".equalsIgnoreCase(paramValue) || "1".equals(paramValue);
+      }
+      return false;
+   }
+   
+   public boolean getAlwaysRemember() throws IllegalAccessException {
+      return (boolean) alwaysRememberF.get(this);
+   }
+   
+}
+```
+
+
+
+还有这段也是request读相关修改
+
+```java
+public class LoginFilter extends UsernamePasswordAuthenticationFilter {
+   
+   @Resource
+   private ObjectMapper objectMapper;
+   
+   @Resource
+   private MyRememberMeService myRememberMeService;
+   
+   @SneakyThrows
+   @Override
+   public Authentication attemptAuthentication(HttpServletRequest request, HttpServletResponse response) throws AuthenticationException {
+      if (!"POST".equals(request.getMethod())) {
+         throw new AuthenticationServiceException("Authentication method not supported: " + request.getMethod());
+      }
+      String contentType = request.getContentType();
+      if (MediaType.APPLICATION_JSON_VALUE.equals(contentType) || MediaType.APPLICATION_JSON_UTF8_VALUE.equals(contentType)) {
+         Map map = objectMapper.readValue(request.getInputStream(), Map.class);
+         String username = (String) map.get(this.getUsernameParameter());
+         username = (username != null) ? username.trim() : "";
+         String password = (String) map.get(this.getPasswordParameter());
+         password = (password != null) ? password : "";
+         UsernamePasswordAuthenticationToken authRequest = UsernamePasswordAuthenticationToken.unauthenticated(username,
+               password);
+         // Allow subclasses to set the "details" property
+         setDetails(request, authRequest);
+         // 记住我配置读取
+//       String memberMeValue = (String) map.get(AbstractRememberMeServices.DEFAULT_PARAMETER);
+//       request.setAttribute(AbstractRememberMeServices.DEFAULT_PARAMETER, memberMeValue);
+         String memberMeValue = (String) map.get(myRememberMeService.getParameter());
+         request.setAttribute(myRememberMeService.getParameter(), memberMeValue);
+         return this.getAuthenticationManager().authenticate(authRequest);
+      } else {
+         return super.attemptAuthentication(request, response);
+      }
+   }
+}
+```
+
+
+
+全部使用 json 方式单独重写就行
+
+
+
+而在`response`写的整个过程全部放在 `SecurityConfig`类中:
+
+
+```java
+@Slf4j
+@Configuration
+public class SecurityConfig {
+   
+   @Resource
+   private DataSource dataSource;
+   @Resource
+   private AuthenticationConfiguration authenticationConfiguration;
+   
+   @Bean
+   public UserService userDetailsService() throws Exception {
+      return new UserService();
+   }
+   
+   @Bean
+   public JdbcTokenRepositoryImpl tokenRepository() {
+      JdbcTokenRepositoryImpl tokenRepository = new JdbcTokenRepositoryImpl();
+      tokenRepository.setCreateTableOnStartup(false);
+      tokenRepository.setDataSource(dataSource);
+      return tokenRepository;
+   }
+   
+   @Bean
+   public PasswordEncoder passwordEncoder() {
+      return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+   }
+   
+   @Bean
+   public MyRememberMeService myRememberMeService() throws Exception {
+       return new MyRememberMeService(UUID.randomUUID().toString(), userDetailsService(), tokenRepository());
+   }
+   
+   @Bean
+   public LoginFilter loginFilter() throws Exception {
+      LoginFilter loginFilter = new LoginFilter();
+      loginFilter.setUsernameParameter("username");
+      loginFilter.setPasswordParameter("password");
+      loginFilter.setRememberMeServices(myRememberMeService()); // 在登录成功时设置的 rememberMeService
+      loginFilter.setAuthenticationManager(authenticationConfiguration.getAuthenticationManager());
+      loginFilter.setAuthenticationSuccessHandler((request, response, authentication) -> {
+         HashMap<String, Object> result = new HashMap<>();
+         result.put("msg", "登录成功");
+         result.put("status", 200);
+         result.put("authentication", authentication);  // 返回用户权限信息
+         response.setContentType("application/json;charset=UTF-8");
+         response.setStatus(200);
+         String string = JSONUtil.toJsonStr(result);
+         response.getWriter().print(string);
+      });
+      loginFilter.setAuthenticationFailureHandler((request, response, exception) -> {
+         log.info("登录失败", exception);
+         HashMap<String, Object> result = new HashMap<>();
+         result.put("msg", "登录失败");
+         result.put("status", 401);
+         response.setContentType("application/json;charset=UTF-8");
+         response.setStatus(401);
+         String string = JSONUtil.toJsonStr(result);
+         response.getWriter().print(string);
+      });
+      return loginFilter;
+   }
+   
+   @Bean
+   public ObjectMapper objectMapper() throws Exception {
+       return new ObjectMapper();
+   }
+   
+   @Bean
+   public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws Exception {
+      httpSecurity
+            .authorizeRequests()
+            .antMatchers("/auth").fullyAuthenticated()
+            .anyRequest().authenticated()
+      ;
+      
+      httpSecurity.formLogin()
+            .permitAll();
+      
+      httpSecurity.logout(logoutConfigurer -> {
+         logoutConfigurer.logoutUrl("/logout");
+         logoutConfigurer.logoutSuccessHandler((request, response, authentication) -> {
+            HashMap<String, Object> map = new HashMap<>();
+            map.put("status", 200);
+            map.put("msg", "注销成功");
+            response.setContentType(MediaType.APPLICATION_JSON_UTF8_VALUE);
+            PrintWriter writer = response.getWriter();
+            writer.print(JSONUtil.toJsonStr(map));
+         });
+         logoutConfigurer.clearAuthentication(true);
+         logoutConfigurer.invalidateHttpSession(true);
+         logoutConfigurer.permitAll();
+      });
+      
+      httpSecurity.rememberMe()
+            .rememberMeServices(myRememberMeService()) // 在触发自动登录时设置的 rememberMeService
+            .tokenValiditySeconds(60 * 60 * 24 * 7)
+      ;
+      
+      httpSecurity.csrf().disable();
+      
+      httpSecurity.exceptionHandling()
+            .authenticationEntryPoint((request, response, authException) -> {
+               log.error("认证失效, 请重新认证", authException);
+               Map<String, Object> map = new HashMap<>();
+               // 保存数据
+               map.put("status", 403);
+               map.put("msg", "认证失败, 请重新认证!");
+               // 设置返回消息类型
+               response.setHeader("Content-type", "text/html;charset=UTF-8");
+               response.setCharacterEncoding("utf-8");
+               response.setContentType("application/json;charset=UTF-8");
+               // 返回给请求端
+               response.getWriter().write(JSONUtil.toJsonStr(map));
+            })
+            .accessDeniedHandler((request, response, accessDeniedException) -> {
+               log.error("你没有权限, 请切换角色", accessDeniedException);
+               Map<String, Object> map = new HashMap<>();
+               // 保存数据
+               map.put("status", 403);
+               map.put("msg", "抱歉, 您没有权限访问, 请切换角色!");
+               // 设置返回消息类型
+               response.setHeader("Content-type", "text/html;charset=UTF-8");
+               response.setCharacterEncoding("utf-8");
+               response.setContentType("application/json;charset=UTF-8");
+               // 返回给请求端
+               response.getWriter().write(JSONUtil.toJsonStr(map));
+            })
+      ;
+      
+      httpSecurity.userDetailsService(userDetailsService());
+      
+      httpSecurity.addFilterBefore(loginFilter(), UsernamePasswordAuthenticationFilter.class);
+      
+      return httpSecurity.build();
+   }
+   
+}
+```
+
+
+
+其中这几个地方要特别关注。
+
+
+
+![image-20221228184245062](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212281845167.png)
+
+
+
+![image-20221228184312031](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212281845168.png)
+
+
+
+剩下的都是一些常规操作。
+
+```java
+@Slf4j
+@Getter
+@Setter
+public class UserService implements UserDetailsService {
+   
+   @Resource
+   private UsersMapper usersMapper;
+   
+   private boolean isRealDelete = false;
+   
+   @Override
+   public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+      // TODO zhazha 权限还没搞
+      return (UserDetails) Optional.ofNullable(usersMapper.selectOneByUsernameAndEnabledTrue(username))
+            .orElseThrow(() -> new UsernameNotFoundException("找不到用户"));
+   }
+}
+```
+
+
+
+> 可以去我的仓库查看相关源码: `remember_me2-spring-security`
+>
+> ![image-20221228184438307](https://raw.iqiq.io/bangiao/blog_images/main/blog/202212281845169.png)
+>
+> [springcloud_study_parent: 微服务学习 - Gitee.com](https://gitee.com/bangiao_admin/springcloud_study_parent/tree/spring_security/remember_me2-spring-security)
