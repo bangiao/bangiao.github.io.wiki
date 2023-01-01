@@ -61,13 +61,13 @@ theme: nico
 
 
 
-小白: "我需要事先在后端生成一个验证码，然后通过验证码返回一张图片给前端。前端登录表单添加图片验证。用户输入图片验证后点击登录，会存放在`request`请求中, 后端需要从`request`请求中读取到图片验证，判断前后端验证码是否相同, 如果图片验证码相同之后才是开始从数据库拿用户信息。否则直接抛出认证异常"
+小白: "我需要事先在后端生成一个验证码，然后通过验证码返回一张图片给前端。前端登录表单添加图片验证。用户输入图片验证后点击登录，会存放在`request`请求中, 后端需要从`request`请求中读取到图片验证，判断前后端验证码是否相同, 如果图片验证码相同之后才开始从数据库拿用户信息。否则直接抛出认证异常"
 
-![image-20221230160514310](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221230160514310.png)
+![image-20221230160514310](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601925.png)
 
 
 
-> 简单点: 从数据库获取数据之前, 先进行图片验证码验证
+> 简单点: 数据库获取用户账户之前, 先进行图片验证码验证
 
 
 
@@ -329,23 +329,23 @@ public class SecurityConfig {
 >
 > 小白: "为什么要有多余的配置?"
 >
-> 小黑: "你想想, 你自定义的过滤器继承至`UsernamePasswordAuthenticationFilter`"
+> 小黑: "你想想, 你自定义的过滤器继承至`UsernamePasswordAuthenticationFilter`, 自定义的过滤器和原先的过滤器是同时存在的"
 >
 > 小黑: "没有为你自定义的过滤器配置对应的`Configurer`, 那么它里面啥也没有全部属性都是默认值, 不说别的, 下面`AuthenticationManager`至少要配置吧?"
 
-![image-20221231002418962](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231002418962.png)
+![image-20221231002418962](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601926.png)
 
 > 小黑: "他可是没有任何默认值, 这样会导致下面这行代码报错"
 
-![image-20221231002519177](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231002519177.png)
+![image-20221231002519177](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601927.png)
 
 > 小黑: "当然如果你有自定义属于自己的`Configurer`那没话说, 比如`FormLoginConfigurer`"
 
-![image-20221231002800308](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231002800308.png)
+![image-20221231002800308](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601928.png)
 
-> 小黑: "默认这个函数需要`HttpSecurity`调用的, 我们自定义的`Filter`并没有填充这个环节"
+> 小黑: "默认这个函数需要`HttpSecurity`调用的, 我们自定义的`Filter`并没有重写`Configurer`这个环节"
 >
-> 小白: "那我就是要继承至`UsernamePasswordAuthenticationFilter`呢? 我要怎么做?"
+> 小白: "哦, 我知道了, 那我就是要继承至`UsernamePasswordAuthenticationFilter`呢? 我要怎么做?"
 >
 > 小黑: "也行, 这样就可以不用配置`AntPathRequestMatcher`了"
 
@@ -357,8 +357,8 @@ public class VerifyCodeFilter extends UsernamePasswordAuthenticationFilter {
       HttpSession session = request.getSession();
       String sessionVerifyCode = (String) session.getAttribute(Constants.VERIFY_CODE);
       String verifyCode = request.getParameter(Constants.VERIFY_CODE);
-      if (StrUtil.isBlank(sessionVerifyCode) && StrUtil.isBlank(verifyCode)
-            && !StrUtil.equalsIgnoreCase(sessionVerifyCode, verifyCode)) {
+      if (StrUtil.isBlank(sessionVerifyCode) || StrUtil.isBlank(verifyCode)
+            || !StrUtil.equalsIgnoreCase(sessionVerifyCode, verifyCode)) {
          throw new ValidateCodeException("图片验证码错误, 请重新获取");
       }
       return super.attemptAuthentication(request, response);
@@ -421,13 +421,13 @@ public VerifyCodeFilter verifyCodeFilter() throws Exception {
 >
 > 小黑: "很多人在基于认证器实现图片验证时, 都重写`additionalAuthenticationChecks`, 这是不对的"
 
-![image-20221231011741432](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231011741432.png)
+![image-20221231011741432](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601929.png)
 
 > 小白: "那应该重写哪个方法?"
 >
 > 小黑: "应该重写下面那个函数"
 
-![image-20221231011909304](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231011909304.png)
+![image-20221231011909304](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601931.png)
 
 > 小白: "等一下, 你注意到这个方法的参数了么? 你这要怎么从`request`中拿验证码?"
 >
@@ -505,7 +505,9 @@ SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 }
 ```
 
-> 小黑: "这种玩法是给子类`AuthenticationManager`添加`Provider`, 但是它需要手动将`parent`置为 `null`, 否则父类的`DaoAuthenticationProvider`还是会执行, 最后报错信息就不对了, 本来应该是验证码错误, 将会变成用户名和密码不正确"
+> 小黑: "`SecurityFilterChain`表示一个`Filter`集合, 更直接点就是子类的`AuthenticationManager`"
+>
+> 小黑: "所以这种玩法是给子类`AuthenticationManager`添加`Provider`, 但是它需要手动将`parent`置为 `null`, 否则父类的`DaoAuthenticationProvider`还是会执行, 最后报错信息就不对了, 本来应该是验证码错误, 将会变成用户名和密码错误"
 
 
 
@@ -528,7 +530,6 @@ public AuthenticationManager authenticationManagerBean() throws Exception {
 @Bean
 public ProviderManager providerManager() throws Exception {
    MyDaoAuthenticationProvider authenticationProvider = authenticationProvider();
-   System.out.println("ProviderManager: " + authenticationProvider);
    return new ProviderManager(authenticationProvider);
 }
 ```
@@ -799,11 +800,11 @@ public class SecurityConfig {
 
 
 
-![image-20221231203654101](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231203654101.png)
+![image-20221231203654101](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601932.png)
 
 
 
-![image-20221231203711668](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221231203711668.png)
+![image-20221231203711668](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301011601933.png)
 
 
 
