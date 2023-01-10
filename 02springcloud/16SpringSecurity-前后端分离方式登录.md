@@ -1,5 +1,5 @@
 ---
-title: "16SpringSecurity-JSON格式登录"
+title: "16SpringSecurity-前后端分离方式登录"
 date: 2022-11-25 15:50:50
 categories: "springcloud"
 tags: 

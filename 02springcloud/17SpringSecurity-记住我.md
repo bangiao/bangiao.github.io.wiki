@@ -233,7 +233,7 @@ httpSecurity.rememberMe()
 
 
 
-#### 怎么做?
+### 怎么做?
 
 
 
@@ -282,11 +282,11 @@ public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws
 
 
 
-#### 底层都做了什么?
+### 底层都做了什么?
 
 
 
-##### 小白方案
+#### 小白方案
 
 > 小黑: "小白我考考你, 如果让你设计`rememberMe`功能，你要怎么设计？"
 >
@@ -316,7 +316,7 @@ public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) throws
 
 
 
-##### 创建和保存的过程
+#### 创建和保存的过程
 
 
 
@@ -413,7 +413,7 @@ protected void setCookie(String[] tokens, int maxAge, HttpServletRequest request
 
 > 小白: "这样客户端就可以利用`cookie`拿到我们存储的个人信息了。"
 
-##### 触发过程
+#### 触发过程
 
 
 
@@ -467,7 +467,7 @@ protected void setCookie(String[] tokens, int maxAge, HttpServletRequest request
 
 - `authenticated`方法: 不论是账号密码方式登录还是`rememberMe`方式登录都可以访问url
 - `.antMatchers("remember").rememberMe()`方法: 只有`rememberMe`方式认证完毕后才能访问`url`, 其他方式都不可以
-- `.antMatchers("again").fullyAuthenticated()`方法: 只能使用账户密码方式登录才能访问`url`, `rememberMe`方式访问不行
+- `.antMatchers("/again").fullyAuthenticated()`方法: 只能使用账户密码方式登录才能访问`url`, `rememberMe`方式访问不行
 
 
 
