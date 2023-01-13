@@ -20,6 +20,24 @@ tags:
 
 
 
+# 前言
+
+
+
+如果你的项目使用了服务网关, 比如Spring Gateway 听我的, 跨域问题在服务网关解决, 如果你的项目没有使用服务网关再考虑在Spring Security解决跨域问题好嘛? (**当然我这句话需要按照你的项目实际情况考虑**)
+
+
+
+至于为什么我要这么说, 我就问问你, Spring Security是不是过滤器? 那Spring Gateway也是不是过滤器? 那谁的过滤器先执行? 谁的过滤器后执行? 如果 Spring Security添加了`cors`跨域, 但是被Spring Gateway修改了怎么办? 反之又如何?
+
+你必须考虑, 如果Spring Security或者Spring Gateway出现了异常是否会绕过你想象中必须执行的但实际并未执行的过滤器
+
+
+
+记住过滤器很好用, 但顺序和执行情况需要关注
+
+
+
 # 主要讲了什么?
 
 

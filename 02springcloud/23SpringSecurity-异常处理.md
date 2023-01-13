@@ -16,7 +16,7 @@ tags:
 
 # 前言
 
-Spring Security只拦截两种异常, 一种是认证异常, 另一种是权限异常, 其他异常交给 Spring 解决
+Spring Security只拦截两种异常, 一种是认证异常`AuthenticationException`, 另一种是权限异常`AccessDeniedException`, 其他异常交给 Spring 解决
 
 
 

@@ -87,7 +87,7 @@ Spring Security的先天优势是安全, 只要导入了 Spring security 依赖,
 
 攻击演示可以看`spring_security`分支的
 
-![image-20221128160720565](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20221128160720565.png)
+![image-20221128160720565](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202301102217504.png)
 
 这个项目
 

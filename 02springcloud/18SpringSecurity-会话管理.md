@@ -198,7 +198,7 @@ public class HttpSessionEventPublisher implements HttpSessionListener, HttpSessi
 
 
 
-> 后面我们会使用 spring session 来解决此问题
+> 后面我们会使用 `spring session` 来解决此问题, 当然最好的方式还是使用无状态`JWT`
 
 ## 怎么做到的?
 
@@ -209,8 +209,6 @@ public class HttpSessionEventPublisher implements HttpSessionListener, HttpSessi
 ```sh
 `SpringSecuity`和会话相关的功能由`SessionManagementFilter`和`SessionAuthenticationStrategy`接口的组合来处理, 过滤器委托该策略接口对会话进行处理, 比较典型的用法有防止会话固定攻击, 配置会话并发数等
 ```
-
-
 
 
 
