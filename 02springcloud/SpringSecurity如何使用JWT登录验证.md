@@ -49,7 +49,7 @@ JSON Web Token由三部分组成，它们之间用圆点(.)连接。这三部分
 
 
 
-![image-20230203132007274](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20230203132007274.png)
+![image-20230203132007274](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202302031628459.png)
 
 
 
@@ -131,7 +131,7 @@ Payload 部分也是一个 JSON 对象，用来存放实际需要传递的数据
 
 
 
-![image-20230203105221641](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20230203105221641.png)
+![image-20230203105221641](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202302031628461.png)
 
 
 
@@ -287,7 +287,7 @@ http.addFilterBefore(usernamePasswordAuthenticationFilter(http), UsernamePasswor
 
 > 也就是
 >
-> ![image-20230203141242630](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20230203141242630.png)
+> ![image-20230203141242630](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202302031628462.png)
 >
 > 这两个函数, 不过这里我们不能够在上面这个地方配置, 因为我们定义了`UsernamePasswordAuthenticationFilter`
 
@@ -479,7 +479,7 @@ session
 
 或者说该过滤器底层的一个属性
 
-![image-20230203142748582](C:%5CUsers%5Czhazha%5CAppData%5CRoaming%5CTypora%5Ctypora-user-images%5Cimage-20230203142748582.png)
+![image-20230203142748582](https://gcore.jsdelivr.net/gh/bangiao/blog_images@main/blog/202302031628463.png)
 
 
 
